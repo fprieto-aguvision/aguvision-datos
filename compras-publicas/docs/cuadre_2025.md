@@ -5,7 +5,7 @@
 - Aviso: monto publicado -11,83% bajo la cifra oficial; diferencia explicada por órdenes erróneas (conciliado 0,26%)
 - Aviso: la combinación más cercana no es la principal: fecha_envio, estados todos, monto total, con exclusiones, dólar anual
 
-Generado: 2026-12-10 20:12
+Generado: 2026-12-10 20:20
 
 Regla principal: fecha_envio, estados validos, monto total, con exclusiones, dólar anual.
 
@@ -134,4 +134,4 @@ Agrupado como ChileCompra (reglas.AGRUPACION_OFICIAL). Sin agrupar: Compra Coord
 | 12 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar mensual | 1.856.580 | -0,63% | 18.539 | -15,55% |
 | 13 | fecha_aceptacion, estados todos, monto total, con exclusiones, dólar anual | 1.823.404 | -2,41% | 17.940 | -18,28% |
 | 14 | fecha_aceptacion, estados todos, monto total, con exclusiones, dólar mensual | 1.823.404 | -2,41% | 17.928 | -18,33% |
-| 15 | fecha_aceptacion, estados sin_canceladas, monto total, con exclusiones, dólar anual | 1.820.811 | -2,55% | 17.929 | -18,33% |
+| 15 | fecha_aceptacion, estados validos, monto total, con exclusiones, dólar anual | 1.820.811 | -2,55% | 17.929 | -18,33% |
