@@ -1,0 +1,4 @@
+datos/
+historico/
+*.parcial
+__pycache__/
