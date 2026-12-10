@@ -80,5 +80,5 @@ jobs:
           git add web/datos/compras.json docs/cuadre_2025.md docs/cuadre_2025.json
           git diff --cached --quiet && echo "Sin cambios" && exit 0
           git commit -m "Datos al $(TZ=America/Santiago date +%Y-%m-%d)"
-          git pull --rebase origin main   # por si hubo otro commit mientras corría
+          git pull --rebase --autostash origin main   # por si hubo otro commit mientras corría (autostash: otros archivos que tocan los scripts no se publican)
           git push
