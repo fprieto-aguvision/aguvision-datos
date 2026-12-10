@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿Cómo compra el Estado? · Datos con visión aguda · Aguvisión</title>
+  <meta name="description" content="Análisis interactivo de las compras públicas de Chile con datos abiertos de ChileCompra. Monto, órdenes, mipymes, trato directo, rubros y regiones.">
+  <meta name="robots" content="noindex"><!-- PROTOTIPO: quitar al publicar con datos reales -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<div class="aviso-ejemplo" role="note">
+  <strong>Prototipo con datos de ejemplo.</strong> Todas las cifras de esta página son inventadas para probar el diseño. No representan compras reales del Estado. No citar.
+</div>
+
+<header class="barra">
+  <a class="marca" href="/" aria-label="Aguvisión, inicio">
+    <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 10 L17.5 17.5 L10 22 L14.5 14.5 Z" fill="var(--accent)"/><path d="M10 22 L14.5 14.5 L17.5 17.5 Z" fill="var(--ink-subtle)"/></svg>
+    <span>agu<b>visión</b></span>
+  </a>
+  <nav class="menu" aria-label="Secciones de esta página">
+    <a href="#resumen">Resumen</a>
+    <a href="#hallazgos">Hallazgos</a>
+    <a href="#tablero">Tablero</a>
+    <a href="#metodo">Cómo lo hicimos</a>
+    <a class="btn btn-acento btn-chico" href="/#contacto">Conversemos</a>
+  </nav>
+  <button class="tema" id="btnTema" type="button" aria-label="Cambiar a tema claro" title="Cambiar tema">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- 1. PORTADA -->
+  <section class="portada contenedor" id="inicio">
+    <p class="ceja">Datos con visión aguda · Análisis 01</p>
+    <h1>¿Cómo <span class="acento">compra</span> el Estado?</h1>
+    <p class="bajada">Cada año el Estado de Chile compra miles de millones de dólares en remedios, obras, alimentos y servicios. Es uno de los clientes más grandes del país, y también uno de los más transparentes: cada orden de compra queda publicada. Revisamos esos datos para responder qué compra, a quién y cómo.</p>
+    <p class="actualizado">Datos: <span id="txtPeriodo">…</span> · Actualizado el <span id="txtActualizado">…</span></p>
+  </section>
+
+  <!-- FILTROS (fijos al hacer scroll) -->
+  <div class="filtros-wrap" id="filtros">
+    <div class="filtros contenedor" role="group" aria-label="Filtros">
+      <div class="filtro">
+        <span class="filtro-etiqueta" id="lblAnio">Año</span>
+        <div class="chips" id="fAnio" role="radiogroup" aria-labelledby="lblAnio"></div>
+      </div>
+      <label class="filtro">
+        <span class="filtro-etiqueta">Región</span>
+        <select id="fRegion"></select>
+      </label>
+      <label class="filtro">
+        <span class="filtro-etiqueta">Rubro</span>
+        <select id="fRubro"></select>
+      </label>
+      <button class="btn btn-borde btn-chico" id="btnLimpiar" type="button">Limpiar filtros</button>
+    </div>
+  </div>
+
+  <!-- 2. CIFRA RESUMEN + 3. KPI -->
+  <section class="contenedor" id="resumen">
+    <p class="cifra-resumen" id="cifraResumen" aria-live="polite">…</p>
+    <div class="kpis" id="kpis"></div>
+    <p class="nota" id="notaKpi"></p>
+  </section>
+
+  <!-- 4. HALLAZGOS -->
+  <section class="contenedor bloque" id="hallazgos">
+    <p class="ceja">Lo que el total no cuenta</p>
+    <h2>Cuatro hallazgos</h2>
+    <p class="pendiente">Textos de ejemplo. Los hallazgos reales se escriben en la etapa 2, después de cuadrar los datos de ChileCompra.</p>
+    <ol class="hallazgos">
+      <li>
+        <h3>El trato directo pierde terreno</h3>
+        <p>Comparar la participación del trato directo en el monto de cada año y ver en qué rubros bajó más.</p>
+        <p class="pregunta">Si vendes al Estado: ¿estás preparado para competir en licitación?</p>
+      </li>
+      <li>
+        <h3>Las pymes ganan en órdenes, no en monto</h3>
+        <p>Contrastar la participación mipyme en número de órdenes con su participación en el monto.</p>
+        <p class="pregunta">¿Tu ticket promedio te deja fuera de las compras grandes?</p>
+      </li>
+      <li>
+        <h3>Compra Ágil, la puerta de entrada</h3>
+        <p>Medir cuánto creció la Compra Ágil y qué parte se llevan las empresas de menor tamaño.</p>
+        <p class="pregunta">¿Tienes tu catálogo listo para cotizar en 24 horas?</p>
+      </li>
+      <li>
+        <h3>Cada región compra distinto</h3>
+        <p>Mostrar las regiones donde las pymes locales pesan más y las que dependen de proveedores de otras regiones.</p>
+        <p class="pregunta">¿Dónde está la demanda que hoy no estás atendiendo?</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- 5. TABLERO -->
+  <section class="contenedor bloque" id="tablero">
+    <p class="ceja">Explora los datos</p>
+    <h2>Tablero</h2>
+    <p class="ayuda">Los filtros de arriba cambian todos los gráficos. Haz clic en una barra de rubro o región para filtrar por ella.</p>
+
+    <div class="pestanas" role="tablist" aria-label="Vistas del tablero">
+      <button role="tab" aria-selected="true" data-tab="panorama" id="tab-panorama">Panorama</button>
+      <button role="tab" aria-selected="false" data-tab="como" id="tab-como">Cómo se compra</button>
+      <button role="tab" aria-selected="false" data-tab="que" id="tab-que">Qué se compra</button>
+      <button role="tab" aria-selected="false" data-tab="donde" id="tab-donde">Dónde se compra</button>
+      <button role="tab" aria-selected="false" data-tab="datos" id="tab-datos">Datos</button>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-panorama" aria-labelledby="tab-panorama">
+      <figure class="grafico">
+        <figcaption>
+          <h3>Monto transado por mes, según tamaño del proveedor</h3>
+          <p>US$ millones, 2022 a la fecha. <span id="notaMensual"></span></p>
+        </figcaption>
+        <div class="chart alto" id="chMensual"></div>
+      </figure>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-como" aria-labelledby="tab-como" hidden>
+      <div class="grilla-2">
+        <figure class="grafico">
+          <figcaption><h3>Monto por modalidad de compra</h3><p id="subTipo">US$ millones</p></figcaption>
+          <div class="chart" id="chTipo"></div>
+        </figure>
+        <figure class="grafico">
+          <figcaption><h3>Trato directo como parte del monto total</h3><p>% del monto de cada año. 2026 considera enero a noviembre.</p></figcaption>
+          <div class="chart" id="chTrato"></div>
+        </figure>
+      </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-que" aria-labelledby="tab-que" hidden>
+      <figure class="grafico">
+        <figcaption><h3>Monto por rubro, según tamaño del proveedor</h3><p id="subRubro">US$ millones</p></figcaption>
+        <div class="chart alto" id="chRubro"></div>
+      </figure>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-donde" aria-labelledby="tab-donde" hidden>
+      <div class="grilla-2">
+        <figure class="grafico">
+          <figcaption><h3>Monto por región compradora</h3><p id="subRegion">US$ millones</p></figcaption>
+          <div class="chart alto" id="chRegion"></div>
+        </figure>
+        <figure class="grafico">
+          <figcaption><h3>Participación mipyme por región</h3><p>% del monto de cada región. La línea marca el total del país.</p></figcaption>
+          <div class="chart alto" id="chRegionPyme"></div>
+        </figure>
+      </div>
+      <p class="pendiente">Por definir: agregar un mapa de Chile por región. Requiere un GeoJSON de regiones con licencia abierta (por ejemplo, la división político administrativa de la IDE Chile).</p>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" hidden>
+      <div class="tabla-cabecera">
+        <h3>Resumen por rubro con los filtros actuales</h3>
+        <button class="btn btn-borde btn-chico" id="btnCsv" type="button">Descargar CSV</button>
+      </div>
+      <div class="tabla-wrap">
+        <table class="tabla" id="tablaRubros">
+          <thead><tr><th scope="col">Rubro</th><th scope="col" class="num">Monto (US$ M)</th><th scope="col" class="num">Órdenes</th><th scope="col" class="num">% mipyme</th><th scope="col" class="num">% trato directo</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="nota">El CSV trae el detalle por año, región, rubro, modalidad y tamaño de proveedor para los filtros elegidos. Separador punto y coma, listo para Excel, Qlik o Power BI.</p>
+    </div>
+  </section>
+
+  <!-- 6. CÓMO LO HICIMOS -->
+  <section class="contenedor bloque" id="metodo">
+    <p class="ceja">Transparencia</p>
+    <h2>Cómo lo hicimos</h2>
+    <div class="medallon">
+      <article class="capa bronce">
+        <span class="capa-tag">Bronce</span>
+        <h3>Datos tal como vienen</h3>
+        <p>Descargamos las órdenes de compra mensuales que publica ChileCompra en su portal de datos abiertos, sin modificarlas.</p>
+      </article>
+      <article class="capa plata">
+        <span class="capa-tag">Plata</span>
+        <h3>Limpieza y modelo</h3>
+        <p>Unimos los archivos en DuckDB, dejamos una fila por orden y aplicamos las mismas exclusiones que usa ChileCompra en sus cifras oficiales.</p>
+      </article>
+      <article class="capa oro">
+        <span class="capa-tag">Oro</span>
+        <h3>Verificado y publicado</h3>
+        <p>Comparamos nuestros totales con el balance oficial. Si la diferencia supera el umbral, no se publica. Lo que ves aquí es un resumen liviano de esos datos.</p>
+      </article>
+    </div>
+
+    <h3 class="sub">Cuadre contra la cifra oficial</h3>
+    <div class="tabla-wrap">
+      <table class="tabla" id="tablaCuadre">
+        <thead><tr><th scope="col">Año</th><th scope="col">Indicador</th><th scope="col" class="num">Cifra oficial</th><th scope="col" class="num">Nuestro cálculo</th><th scope="col">Estado</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="nota">Cifra oficial: balance 2025 de ChileCompra, publicado en febrero de 2026. Nuestro cálculo usa los datos abiertos de órdenes de compra procesados con las reglas descritas arriba.</p>
+    <p class="nota">Tamaño del proveedor: lo obtenemos cruzando el RUT con la nómina pública de empresas del SII (tramo de ventas). Esa nómina solo incluye personas jurídicas, así que las personas naturales y las empresas que no aparecen en ella quedan como "Sin clasificar". ChileCompra sí clasifica a las personas naturales con información del SII que no es pública, por eso la participación mipyme no es comparable uno a uno con la cifra oficial.</p>
+  </section>
+
+  <!-- 7. LLAMADO A LA ACCIÓN -->
+  <section class="contenedor bloque cta">
+    <h2>¿Quieres esto mismo con los datos de tu empresa?</h2>
+    <p>Integramos tus fuentes, verificamos cada cifra y la dejamos en un tablero que tu equipo entiende y usa.</p>
+    <div class="cta-botones">
+      <a class="btn btn-acento" href="/#contacto">Conversemos</a>
+      <a class="btn btn-borde" href="/#autodiagnostico">Mide la madurez de tus datos</a>
+    </div>
+  </section>
+</main>
+
+<footer class="pie contenedor">
+  <p>Fuente: <span id="txtFuente">…</span></p>
+  <p>Gráficos con <a href="https://echarts.apache.org/" rel="noopener">Apache ECharts</a> (licencia Apache 2.0). © Aguvisión.</p>
+</footer>
+
+<script src="vendor/echarts.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

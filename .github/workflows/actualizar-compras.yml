@@ -1,0 +1,83 @@
+# Actualización diaria de "¿Cómo compra el Estado?".
+# Va en .github/workflows/ del repositorio público. No publica en Netlify (cada deploy cuesta
+# 15 créditos): solo actualiza web/datos/compras.json en el repositorio, y la página lo lee desde ahí.
+name: Actualizar compras públicas
+
+on:
+  schedule:
+    - cron: "0 10 * * *"   # 07:00 en Chile en verano (06:00 en invierno). GitHub puede atrasarlo unos minutos.
+  workflow_dispatch:        # botón "Run workflow" para correrlo a mano
+
+permissions:
+  contents: write           # para guardar el JSON y el histórico
+
+concurrency:
+  group: compras-publicas
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: compras-publicas
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+
+      - name: Elegir meses a refrescar (mes anterior y mes en curso, hora de Chile)
+        run: |
+          python - >> "$GITHUB_ENV" <<'PY'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          hoy = datetime.now(ZoneInfo("America/Santiago"))
+          a, m = (hoy.year, hoy.month - 1) if hoy.month > 1 else (hoy.year - 1, 12)
+          print(f"PERIODOS={a}-{m} {hoy.year}-{hoy.month}")
+          PY
+
+      - name: Bajar histórico (meses ya procesados, guardados como release "historico")
+        run: |
+          mkdir -p historico
+          gh release download historico --dir historico --pattern "*.parquet" --clobber
+          ls -la historico | tail -n +2 | wc -l
+
+      - name: Descargar ChileCompra (listas de excluidas y meses a refrescar)
+        run: |
+          python scripts/01_descargar.py excluidas
+          for p in $PERIODOS; do python scripts/01_descargar.py "${p%-*}" "${p#*-}"; done
+
+      - name: Modelo (solo meses de hoy + histórico)
+        run: python scripts/03_modelo.py diario historico $PERIODOS
+
+      - name: Tamaño de proveedor (SII)
+        run: |
+          if [ -f scripts/06_tamano.py ]; then python scripts/06_tamano.py; fi
+
+      - name: Cuadre contra cifras oficiales (si no cuadra, se detiene y no publica)
+        run: python scripts/04_verificar.py
+
+      - name: Exportar JSON de la página
+        run: python scripts/05_exportar.py
+
+      - name: Guardar histórico actualizado
+        run: |
+          for p in $PERIODOS; do gh release upload historico "historico/$p.parquet" --clobber; done
+
+      - name: Publicar JSON y reporte de cuadre
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/datos/compras.json docs/cuadre_2025.md docs/cuadre_2025.json
+          git diff --cached --quiet && echo "Sin cambios" && exit 0
+          git commit -m "Datos al $(TZ=America/Santiago date +%Y-%m-%d)"
+          git push

@@ -1,0 +1,19 @@
+# Prueba única: ¿los servidores de GitHub pueden bajar desde ChileCompra?
+name: Probar descarga ChileCompra
+on: workflow_dispatch
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Cabeceras de un mes y de las listas de excluidas
+        run: |
+          for u in \
+            https://transparenciachc.blob.core.windows.net/oc-da/2025-1.zip \
+            https://transparenciachc.blob.core.windows.net/oc-da/hist_OC_erroneas.csv \
+            https://transparenciachc.blob.core.windows.net/oc-da/hist_moneda_H_vs_I.csv; do
+            echo "== $u"; curl -sSI --max-time 60 "$u" | head -5
+          done
+      - name: Bajar un mes completo y medir tiempo
+        run: |
+          time curl -sS --max-time 900 -o mes.zip https://transparenciachc.blob.core.windows.net/oc-da/2025-1.zip
+          ls -la mes.zip && unzip -l mes.zip
