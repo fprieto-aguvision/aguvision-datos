@@ -1,6 +1,6 @@
 {
   "anio": 2025,
-  "generado": "2026-12-10T19:56:01",
+  "generado": "2026-12-10T20:02:23",
   "resultado": "OK (conciliado)",
   "regla_principal": {
     "fecha": "fecha_envio",
@@ -17,7 +17,7 @@
     "ordenes": 1868361,
     "monto_usd_mm": 21953
   },
-  "dif_monto": -0.11833027668616176,
+  "dif_monto": -0.11833027668614138,
   "dif_ordenes": -0.00811888066599549,
   "problemas": [],
   "avisos": [
@@ -34,9 +34,9 @@
     },
     "ordenes": 1855825,
     "monto_usd_mm": 19366.1,
-    "dif_monto": -0.11783928764073998,
+    "dif_monto": -0.11783928764073069,
     "dif_ordenes": -0.006709624103693023,
-    "error": 0.124548911744433
+    "error": 0.12454891174442372
   },
   "conciliacion": {
     "monto_excluidas_usd_mm": 19206.2,
@@ -46,7 +46,7 @@
     ],
     "monto_extremas_usd_mm": 16551.6,
     "monto_conciliado_usd_mm": 22009.9,
-    "dif_conciliado": 0.002592185692830059,
+    "dif_conciliado": 0.0025921856928436474,
     "ok": true
   }
 }
