@@ -77,7 +77,9 @@ def main(anio):
 
     # 1. Cobertura ---------------------------------------------------------
     meses_archivo = con.execute(
-        "SELECT count(DISTINCT periodo) FROM bronce.oc_lineas WHERE periodo LIKE ?", [f"{anio}-%"]).fetchone()[0]
+        # se cuenta en plata.oc (no en bronce): en la corrida diaria bronce solo trae los meses
+        # recién descargados y el resto viene del histórico en parquet
+        "SELECT count(DISTINCT periodo_archivo) FROM plata.oc WHERE periodo_archivo LIKE ?", [f"{anio}-%"]).fetchone()[0]
     meses_fecha = con.execute(
         f"SELECT count(DISTINCT month({fcol})) FROM plata.oc WHERE year({fcol}) = ?", [anio]).fetchone()[0]
     md += ["## 1. Cobertura", "",
