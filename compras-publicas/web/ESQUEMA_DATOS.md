@@ -16,7 +16,7 @@ La página solo lee este archivo. El script de exportación real (`05_exportar.p
 
 ## `dim` (diccionarios)
 
-`anio`, `region` (`cod`, `nombre`), `rubro`, `tipo` (modalidad de compra) y `tamano` (`MiPyme`, `Grande` y, si hay proveedores sin tamaño en la nómina del SII, `Sin clasificar`). Las filas de `cubo` y `mensual` guardan la posición en estas listas, no el texto, para que el archivo pese poco. `tipo` debe incluir el texto exacto `"Trato directo"` y `tamano` debe tener `MiPyme` en la posición 0.
+`anio`, `region` (`cod`, `nombre`), `rubro` (todos los rubros de primer nivel, de mayor a menor monto en el período, con `Sin rubro` al final si hay órdenes sin rubro; no hay "Otros rubros": la página decide cuántos graficar), `rubro_corto` (mismo orden que `rubro`, nombres de hasta 35 caracteres para gráficos), `tipo` (modalidad de compra) y `tamano` (`MiPyme`, `Grande` y, si hay proveedores sin tamaño en la nómina del SII, `Sin clasificar`). Las filas de `cubo` y `mensual` guardan la posición en estas listas, no el texto, para que el archivo pese poco. `tipo` debe incluir el texto exacto `"Trato directo"` y `tamano` debe tener `MiPyme` en la posición 0.
 
 ## `cubo`
 
@@ -25,7 +25,13 @@ Una fila por combinación año × región compradora × rubro × modalidad × ta
 `[anio, region, rubro, tipo, tamano, monto, ordenes]`
 
 - `monto`: US$ millones, ya excluidas las órdenes que ChileCompra saca de sus cifras oficiales.
-- `ordenes`: número de órdenes distintas. Ojo: si una orden tiene líneas de varios rubros, hay que decidir a qué rubro se asigna (por ejemplo, al de mayor monto) para que las órdenes sumen bien. **Decisión pendiente.**
+- `ordenes`: número de órdenes distintas. Ojo: si una orden tiene líneas de varios rubros, se asigna al rubro de la línea de mayor monto, así las órdenes suman bien.
+
+## `comparable`
+
+Mismo período del año anterior, para comparar el año en curso sin ponerlo contra un año completo. `null` si no hay año en curso.
+
+`{"anio": 2025, "hasta": "2025-12-10", "cubo": [...]}`: `cubo` tiene el mismo formato e índices de `dim` que `cubo`, pero solo con las órdenes de `anio` entre el 1 de enero y `hasta` (el mismo día y mes de `meta.fecha_corte`).
 
 ## `mensual`
 
@@ -37,17 +43,20 @@ Proveedores distintos por año a nivel país. No se puede sumar entre regiones (
 
 ## `cuadre`
 
-Lista de `{anio, indicador, oficial, calculado, nota?, estado?}`. `oficial` es la cifra publicada por ChileCompra y `calculado` la nuestra (`null` mientras no haya datos reales).
+Lista de `{anio, indicador, oficial, calculado, estado, nota}`. `oficial` es la cifra publicada por ChileCompra y `calculado` la nuestra. `estado`:
 
-- `nota` (opcional): explicación de la diferencia, se muestra bajo el indicador.
-- `estado` (opcional): `"cuadra"`, `"explicada"` o `"revisar"`. Si no viene, la página usa "Cuadra" con diferencia de 1% o menos, "Diferencia explicada" si hay `nota` y "En revisión" si no.
+- `cuadra`: la diferencia está dentro de la tolerancia (1% en monto y órdenes, 3% relativo en los porcentajes).
+- `explicada`: hay diferencia, pero tiene una causa conocida y comprobada, que va en `nota`.
+- `revisar`: hay diferencia sin explicación conocida.
 
-## Campos opcionales que usa la página
+`nota` es un texto para mostrar al lado de la fila.
 
-- `meta.fecha_corte` (`"AAAA-MM-DD"`): último día con datos del año en curso. La página dice "1 de enero al 10 de diciembre". Sin él, usa `meses_anio_en_curso`.
-- `comparable`: `{"anio": 2025, "hasta": "2025-12-10", "cubo": [...]}`. Mismo formato e índices de `dim` que `cubo`, con las órdenes del año anterior entre el 1 de enero y el mismo día de `fecha_corte`. Con él, los KPI del año en curso se comparan contra el mismo período. Sin él, muestran "Sin comparación".
-- `dim.rubro_corto`: nombres cortos de rubro (hasta unos 35 caracteres), en el mismo orden que `dim.rubro`. Sin él, la página recorta los nombres en los gráficos.
-- El gráfico de rubros muestra los 12 de mayor monto y agrupa el resto en "Resto (n rubros)". El filtro y la tabla muestran todos.
+Si `estado` no viene, la página usa "Cuadra" con diferencia de 1% o menos, "Diferencia explicada" si hay `nota` y "En revisión" si no.
+
+## Cómo usa la página estos datos
+
+- El gráfico de rubros muestra los 12 de mayor monto y agrupa el resto en "Resto (n rubros)". El filtro y la tabla muestran todos. Si no viene `rubro_corto`, la página recorta los nombres.
+- Con `comparable`, los KPI del año en curso se comparan contra el mismo período. Sin él, muestran "Sin comparación".
 - Las regiones sin compras en el corte (por ejemplo "Sin región" en 0) no aparecen en gráficos ni en el filtro. `cod: "ND"` nunca va al mapa.
 
 ## Mapa
