@@ -57,9 +57,12 @@ def main(args):
     regiones = [(c, n) for c, n, _ in R.REGIONES_WEB]
     if con.execute("SELECT count(*) FROM oro.cubo WHERE region_cod = ?", [R.REGION_SIN_DATO[0]]).fetchone()[0]:
         regiones.append(R.REGION_SIN_DATO)
-    top = [r[0] for r in con.execute(f"""SELECT rubro FROM oro.cubo WHERE rubro <> 'Sin rubro'
-        GROUP BY rubro ORDER BY sum(monto_usd_mm) DESC LIMIT {R.RUBROS_WEB_MAX}""").fetchall()]
-    rubros = top + ["Otros rubros"]
+    # Todos los rubros de primer nivel, de mayor a menor monto (la página decide cuántos graficar).
+    # "Sin rubro" va al final y solo si hay órdenes sin rubro.
+    rubros = [r[0] for r in con.execute("""SELECT rubro FROM oro.cubo WHERE rubro <> 'Sin rubro'
+        GROUP BY rubro ORDER BY sum(monto_usd_mm) DESC""").fetchall()]
+    if con.execute("SELECT count(*) FROM oro.cubo WHERE rubro = 'Sin rubro'").fetchone()[0]:
+        rubros.append("Sin rubro")
     # Decisión de Felipe (10-dic-2026): los proveedores sin tamaño en la nómina del SII (sobre todo
     # personas naturales) se muestran como tercera categoría "Sin clasificar" y cuentan en el total.
     tamanos = ["MiPyme", "Grande"]
@@ -73,12 +76,14 @@ def main(args):
     i_tam["Sin dato"] = i_tam.get("Sin clasificar")   # oro usa 'Sin dato'
 
     # Cubo y serie mensual
-    acum = {}
-    for anio, reg, rub, tipo, tam, monto, ords in con.execute("SELECT * FROM oro.cubo").fetchall():
-        k = (i_anio[anio], i_reg[reg], i_rub.get(rub, i_rub["Otros rubros"]), i_tipo[tipo], i_tam[tam])
-        m0, o0 = acum.get(k, (0.0, 0))
-        acum[k] = (m0 + (monto or 0), o0 + ords)
-    cubo = [[*k, round(m, 3), o] for k, (m, o) in sorted(acum.items())]
+    def armar_cubo(tabla):
+        acum = {}
+        for anio, reg, rub, tipo, tam, monto, ords in con.execute(f"SELECT * FROM oro.{tabla}").fetchall():
+            k = (i_anio[anio], i_reg[reg], i_rub[rub], i_tipo[tipo], i_tam[tam])
+            m0, o0 = acum.get(k, (0.0, 0))
+            acum[k] = (m0 + (monto or 0), o0 + ords)
+        return [[*k, round(m, 3), o] for k, (m, o) in sorted(acum.items())]
+    cubo = armar_cubo("cubo")
     mensual = [[i_anio[a], mes, i_reg[r], i_tam[t], round(m or 0, 3), o] for a, mes, r, t, m, o in con.execute(
         "SELECT * FROM oro.mensual_region ORDER BY anio, mes, region_cod, tamano").fetchall()]
     proveedores = {str(a): n for a, n in con.execute("SELECT * FROM oro.proveedores").fetchall()}
@@ -106,24 +111,61 @@ def main(args):
             return round(100 * sum(f[5] for f in filas if f[3] == i_tipo["Trato directo"]) / monto, 1)
 
     of = R.OFICIAL[ANIO_CUADRE]
+    conc = (cuadre or {}).get("conciliacion") or {}
+    m_calc, o_calc = calc("monto"), calc("ordenes")
+    mipyme_calc, trato_calc = calc("mipyme"), calc("trato")
+
+    def n(x):
+        return f"{x:,.0f}".replace(",", ".")
+
+    def fila(indicador, oficial, calculado, tolerancia, nota_ok=None, nota_dif=None):
+        """estado: 'cuadra' si la diferencia está dentro de la tolerancia; 'explicada' si no, pero hay
+        una causa conocida y comprobada (nota_dif); 'revisar' si no hay explicación."""
+        if calculado is None or oficial in (None, 0):
+            estado, nota = "revisar", "Sin dato para comparar."
+        elif abs(calculado / oficial - 1) <= tolerancia:
+            estado, nota = "cuadra", nota_ok
+        elif nota_dif:
+            estado, nota = "explicada", nota_dif
+        else:
+            estado, nota = "revisar", "Diferencia sin explicación conocida: en revisión."
+        return {"anio": ANIO_CUADRE, "indicador": indicador, "oficial": oficial, "calculado": calculado,
+                "estado": estado, "nota": nota}
+
+    # Trato directo: si el monto en dólares calza con el oficial (±5%), la diferencia en % se explica
+    # solo por el denominador (nuestro total no incluye las órdenes erróneas).
+    td_of = of["procedimientos"]["Trato Directo"]["monto_usd_millones"]
+    td_mm = (trato_calc or 0) * (m_calc or 0) / 100
+    nota_td = None
+    if td_mm and abs(td_mm / td_of - 1) <= 0.05:
+        pct = f"{100 * td_mm / of['monto_usd_millones']:.1f}".replace(".", ",")
+        nota_td = (f"El monto en trato directo casi calza con el oficial (US$ {n(td_mm)} millones contra "
+                   f"US$ {n(td_of)} millones), pero lo dividimos por un total más chico, que no incluye las "
+                   f"órdenes erróneas. Sobre el total oficial daría {pct}%.")
+    nota_monto = None
+    if conc.get("ok"):
+        nota_monto = ("Publicamos sin las órdenes que ChileCompra marca como erróneas en sus listas de exclusión. "
+                      "Su balance anual sí cuenta la mayoría de ellas, por eso nuestro monto es menor. Al sumarlas "
+                      "(salvo las de montos imposibles) la cifra calza: ver fila siguiente.")
     lista_cuadre = [
-        {"anio": ANIO_CUADRE, "indicador": "Monto transado (US$ millones)",
-         "oficial": of["monto_usd_millones"], "calculado": calc("monto")},
-        {"anio": ANIO_CUADRE, "indicador": "Órdenes de compra", "oficial": of["ordenes"], "calculado": calc("ordenes")},
-        {"anio": ANIO_CUADRE, "indicador": "Participación mipyme en el monto (%)",
-         "oficial": of["emt"]["pct_monto"], "calculado": calc("mipyme")},
-        {"anio": ANIO_CUADRE, "indicador": "Trato directo en el monto (%)",
-         "oficial": of["trato_directo_pct_monto"],
-         "calculado": calc("trato")},
+        fila("Monto transado (US$ millones)", of["monto_usd_millones"], m_calc, R.TOLERANCIA_MONTO,
+             nota_ok="Diferencia dentro de la tolerancia (1%).", nota_dif=nota_monto),
+        fila("Órdenes de compra", of["ordenes"], o_calc, R.TOLERANCIA_ORDENES,
+             nota_ok="Diferencia dentro de la tolerancia (1%)."),
+        fila("Participación mipyme en el monto (%)", of["emt"]["pct_monto"], mipyme_calc, 0.03,
+             nota_dif="No es comparable uno a uno. ChileCompra clasifica a cada proveedor con su propio registro, "
+                      "que incluye personas naturales. Nosotros usamos la nómina pública del SII, que solo trae "
+                      "personas jurídicas: los que no aparecen ahí quedan como \"Sin clasificar\" y no suman a "
+                      "mipyme. Por eso nuestra cifra es menor."),
+        fila("Trato directo en el monto (%)", of["trato_directo_pct_monto"], trato_calc, 0.03, nota_dif=nota_td),
     ]
-    conc = (cuadre or {}).get("conciliacion")
-    if conc and conc.get("ok"):
-        lista_cuadre.insert(1, {
-            "anio": ANIO_CUADRE,
-            "indicador": "Monto + órdenes que ChileCompra marcó como erróneas (US$ millones)",
-            "oficial": of["monto_usd_millones"], "calculado": conc["monto_conciliado_usd_mm"],
-            "nota": "Publicamos sin las órdenes que ChileCompra marca como erróneas. Su balance anual sí cuenta "
-                    "la mayoría; al sumarlas (salvo las extremas) la cifra calza con la oficial."})
+    if conc.get("ok"):
+        lista_cuadre.insert(1, fila(
+            "Monto + órdenes que ChileCompra marcó como erróneas (US$ millones)",
+            of["monto_usd_millones"], conc["monto_conciliado_usd_mm"], R.TOLERANCIA_MONTO,
+            nota_ok=(f"Sumando las órdenes erróneas, salvo {len(conc.get('extremas', []))} de montos imposibles "
+                     f"(US$ {n(conc.get('monto_extremas_usd_mm', 0))} millones en total), la cifra calza con el "
+                     f"balance oficial.")))
 
     en_curso = ultimo_mes < 12 or ultimo_anio >= date.today().year
     # último día con órdenes del año en curso (sin fechas futuras que a veces trae el archivo)
@@ -133,6 +175,13 @@ def main(args):
         fc = con.execute(f"""SELECT max(CAST({fcol} AS DATE)) FROM plata.oc
                              WHERE year({fcol}) = ? AND CAST({fcol} AS DATE) <= current_date""", [ultimo_anio]).fetchone()[0]
         fecha_corte = fc.isoformat() if fc else None
+    # Año anterior hasta el mismo día y mes de fecha_corte (oro.cubo_comparable, ver 03_modelo.py)
+    comparable = None
+    hay_comp = con.execute("""SELECT count(*) FROM information_schema.tables
+        WHERE table_schema = 'oro' AND table_name = 'cubo_comparable'""").fetchone()[0]
+    if en_curso and fecha_corte and hay_comp and (ultimo_anio - 1) in i_anio:
+        comparable = {"anio": ultimo_anio - 1, "hasta": f"{ultimo_anio - 1}{fecha_corte[4:]}",
+                      "cubo": armar_cubo("cubo_comparable")}
     con.close()
     datos = {
         "meta": {
@@ -155,11 +204,13 @@ def main(args):
             "anio": anios,
             "region": [{"cod": c, "nombre": n} for c, n in regiones],
             "rubro": rubros,
+            "rubro_corto": [R.rubro_corto(r) for r in rubros],
             "tipo": R.TIPOS_WEB,
             "tamano": tamanos,
         },
         "cubo_campos": ["anio", "region", "rubro", "tipo", "tamano", "monto", "ordenes"],
         "cubo": cubo,
+        "comparable": comparable,
         "mensual_campos": ["anio", "mes", "region", "tamano", "monto", "ordenes"],
         "mensual": mensual,
         "proveedores": proveedores,

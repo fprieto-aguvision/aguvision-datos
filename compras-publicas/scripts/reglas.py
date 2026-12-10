@@ -211,5 +211,60 @@ PROCEDIMIENTO_A_TIPO_WEB = {
     "Compra Ágil": "Compra ágil",
 }  # el resto va a "Otros"
 
-# Rubros que se muestran por nombre; los demás se agrupan en "Otros rubros"
+# Ya no se usa: desde el 10-dic-2026 se exportan todos los rubros (la página elige cuántos graficar)
 RUBROS_WEB_MAX = 11
+
+# Nombres cortos de rubros para gráficos (hasta ~35 caracteres). Los que no están aquí se usan tal cual
+# si son cortos, o se recortan en una palabra con "…".
+RUBRO_CORTO = {
+    "Medicamentos y productos farmacéuticos": "Medicamentos",
+    "Servicios de transporte, almacenaje y correo": "Transporte, almacenaje y correo",
+    "Servicios profesionales, administrativos y consultorías de gestión empresarial": "Servicios profesionales y gestión",
+    "Salud, servicios sanitarios y alimentación": "Salud, sanitarios y alimentación",
+    "Tecnologías de la información, telecomunicaciones y radiodifusión": "TI y telecomunicaciones",
+    "Artículos para estructuras, obras y construcciones": "Materiales de construcción",
+    "Equipos, accesorios y suministros de oficina": "Suministros de oficina",
+    "Servicios de construcción y mantenimiento": "Construcción y mantenimiento",
+    "Servicios de Viajes, alimentación, alojamiento y entretenimiento": "Viajes, alimentación y alojamiento",
+    "Servicios de producción y fabricación industrial": "Producción industrial",
+    "Muebles, accesorios, electrodomésticos y productos electrónicos": "Muebles y electrodomésticos",
+    "Instrumentos musicales, juegos, juguetes, artesanías y materiales educativos": "Juguetes y material educativo",
+    "Servicios editoriales, de diseño, publicidad, gráficos y artistas": "Diseño, publicidad y editoriales",
+    "Artículos de fabricación y producción": "Artículos de fabricación",
+    "Ropa, maletas y productos de aseo personal": "Ropa y aseo personal",
+    "Equipos y suministros de defensa, orden público, protección y seguridad": "Equipos de defensa y seguridad",
+    "Equipamiento para el acondicionamiento, distribución y filtrado de fluidos": "Equipos para fluidos",
+    "Servicios basados en ingeniería, ciencias sociales y tecnología de la información": "Ingeniería y servicios de TI",
+    "Educación, formación, entrenamiento y capacitación": "Educación y capacitación",
+    "Combustibles, lubricantes y anticorrosivos": "Combustibles y lubricantes",
+    "Artículos eléctricos y de iluminación": "Artículos eléctricos e iluminación",
+    "Equipos, suministros y accesorios deportivos y recreativos": "Artículos deportivos y recreativos",
+    "Maquinaria para generación y distribución de energía": "Maquinaria para energía",
+    "Organizaciones y consultorías políticas, demográficas, económicas, sociales y de administración pública": "Consultoría en gestión pública",
+    "Productos derivados de minerales, plantas y animales": "Derivados minerales y orgánicos",
+    "Equipamiento para manejo y estiba de materiales": "Manejo y estiba de materiales",
+    "Servicios de cuidado personal y domésticos": "Cuidado personal y doméstico",
+    "Servicios básicos y de información pública": "Servicios básicos",
+    "Servicios de defensa nacional, orden público y seguridad": "Servicios de defensa y seguridad",
+    "Servicios agrícolas, pesqueros, forestales y relacionados con la fauna": "Servicios agrícolas y forestales",
+    "Equipos y suministros de imprenta, fotográficos y audiovisuales": "Imprenta, fotografía y audiovisual",
+    "Herramientas y maquinaria en general": "Herramientas y maquinaria",
+    "Maquinaria para minería y perforación": "Maquinaria para minería",
+    "Servicios financieros, pensiones y seguros": "Servicios financieros y seguros",
+    "Maquinarias, equipos y suministros para la industria de servicios": "Equipos para industria de servicios",
+    "Maquinaria para fabricación y transformación industrial": "Maquinaria industrial",
+    "Maquinaria para construcción y edificación": "Maquinaria para construcción",
+    "Resinas, cauchos, espumas y elastómeros": "Resinas, cauchos y espumas",
+    "Servicios de perforación de minería, petróleo y gas": "Perforación minera, petróleo y gas",
+    "Organizaciones sociales, laborales y clubes": "Organizaciones sociales y clubes",
+    "Maquinaria para agricultura, pesca y silvicultura": "Maquinaria agrícola y pesquera",
+    "Productos para relojería, joyería y gemas": "Relojería y joyería",
+}
+
+
+def rubro_corto(nombre, largo=35):
+    if nombre in RUBRO_CORTO:
+        return RUBRO_CORTO[nombre]
+    if len(nombre) <= largo:
+        return nombre
+    return nombre[:largo - 1].rsplit(" ", 1)[0].rstrip(",") + "…"
