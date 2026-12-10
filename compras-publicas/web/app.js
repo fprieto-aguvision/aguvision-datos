@@ -4,7 +4,7 @@
 (function () {
   "use strict";
 
-  const estado = { anio: null, region: -1, rubro: -1 };
+  const estado = { anio: null, region: -1, rubro: -1, metrica: "monto" };
   let D = null;          // datos cargados
   const graficos = {};   // instancias de ECharts
 
@@ -14,6 +14,7 @@
   const pct = (a, b) => (b ? (a / b) * 100 : 0);
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const fechaLarga = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
+  const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   const MESES_LARGO = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
   // Hasta dónde llega el año en curso: usa meta.fecha_corte (AAAA-MM-DD) si viene; si no, el último mes.
@@ -43,6 +44,8 @@
 
   function iniciar() {
     const m = D.meta;
+    IDX_TD = D.dim.tipo.indexOf("Trato directo");
+    IDX_SIN = D.dim.tamano.indexOf("Sin clasificar");
     document.getElementById("txtPeriodo").textContent = m.periodo;
     document.getElementById("txtActualizado").textContent = fechaLarga(m.actualizado);
     document.getElementById("txtFuente").textContent = m.fuente;
@@ -57,6 +60,7 @@
     armarPestanas();
     armarTema();
     document.getElementById("btnCsv").addEventListener("click", descargarCsv);
+    renderHallazgos();
     window.addEventListener("resize", () => Object.values(graficos).forEach((g) => g.resize()));
     render();
   }
@@ -91,12 +95,16 @@
     });
     const fr = document.getElementById("fRegion");
     fr.innerHTML = '<option value="-1">Todo Chile</option>' +
-      D.dim.region.map((r, i) => `<option value="${i}">${r.nombre}</option>`).join("");
+      D.dim.region.map((r, i) => ({ r, i })).filter(({ i }) => D.cubo.some((x) => x[1] === i && x[5] > 0))
+        .map(({ r, i }) => `<option value="${i}">${esc(r.nombre)}</option>`).join("");
     fr.addEventListener("change", () => { estado.region = +fr.value; render(); });
     const fu = document.getElementById("fRubro");
     fu.innerHTML = '<option value="-1">Todos los rubros</option>' +
-      D.dim.rubro.map((r, i) => `<option value="${i}">${r}</option>`).join("");
+      D.dim.rubro.map((r, i) => ({ r, i })).sort((a, b) => a.r.localeCompare(b.r, "es"))
+        .map(({ r, i }) => `<option value="${i}">${esc(rubroCorto(i))}</option>`).join("");
     fu.addEventListener("change", () => { estado.rubro = +fu.value; render(); });
+    document.querySelectorAll("#fMetrica .chip").forEach((c) =>
+      c.addEventListener("click", () => { estado.metrica = c.dataset.m; render(); }));
     document.getElementById("btnLimpiar").addEventListener("click", () => {
       estado.region = -1; estado.rubro = -1; render();
     });
@@ -137,9 +145,9 @@
 
   // ---------- agregación sobre el cubo ----------
   // cubo: [anio, region, rubro, tipo, tamano, monto, ordenes] (índices a D.dim)
-  function filas(f) {
+  function filas(f, fuente) {
     const ia = f.anio != null ? D.dim.anio.indexOf(f.anio) : -1;
-    return D.cubo.filter((r) =>
+    return (fuente || D.cubo).filter((r) =>
       (ia < 0 || r[0] === ia) &&
       (f.region == null || f.region < 0 || r[1] === f.region) &&
       (f.rubro == null || f.rubro < 0 || r[2] === f.rubro));
@@ -157,19 +165,29 @@
     return out;
   }
   let IDX_TD = -1;
+  let refPrevio = null;  // texto del período contra el que se compara
   let IDX_SIN = -1;   // "Sin clasificar": personas naturales y RUT que no están en la nómina del SII
 
   // ---------- render general ----------
   function render() {
-    IDX_TD = D.dim.tipo.indexOf("Trato directo");
-    IDX_SIN = D.dim.tamano.indexOf("Sin clasificar");
     sincronizarFiltros();
     escribirUrl();
     const f = { anio: estado.anio, region: estado.region, rubro: estado.rubro };
     const actual = sumar(filas(f))._ || { monto: 0, ordenes: 0, montoPyme: 0, ordPyme: 0, montoTD: 0 };
     const ia = D.dim.anio.indexOf(estado.anio);
-    const comparable = estado.anio !== D.meta.anio_en_curso && ia > 0;
-    const previo = comparable ? sumar(filas({ ...f, anio: D.dim.anio[ia - 1] }))._ : null;
+    let previo = null;
+    refPrevio = null;
+    if (estado.anio === D.meta.anio_en_curso) {
+      // Año en curso: solo se compara contra el mismo período del año anterior (clave "comparable" del JSON)
+      const c = D.comparable;
+      if (c && c.cubo && c.anio === estado.anio - 1) {
+        previo = sumar(filas({ ...f, anio: c.anio }, c.cubo))._ || null;
+        refPrevio = "mismo período " + c.anio;
+      }
+    } else if (ia > 0) {
+      previo = sumar(filas({ ...f, anio: D.dim.anio[ia - 1] }))._ || null;
+      refPrevio = String(D.dim.anio[ia - 1]);
+    }
 
     renderResumen(actual);
     renderKpis(actual, previo);
@@ -185,7 +203,7 @@
   function contexto() {
     const partes = [];
     if (estado.region >= 0) partes.push("en la región " + (D.dim.region[estado.region].cod === "RM" ? "Metropolitana" : "de " + D.dim.region[estado.region].nombre));
-    if (estado.rubro >= 0) partes.push("en " + D.dim.rubro[estado.rubro].toLowerCase());
+    if (estado.rubro >= 0) partes.push("en " + rubroTexto(estado.rubro));
     return partes.length ? " " + partes.join(" y ") : "";
   }
   function etiquetaAnio() {
@@ -206,10 +224,10 @@
     if (previo == null) return '<span>Sin comparación</span>';
     if (tipo === "pp") {
       const d = actual - previo;
-      return `<span class="${d >= 0 ? "sube" : "baja"}">${d >= 0 ? "+" : ""}${fmt1.format(d)} pp</span> vs ${estado.anio - 1}`;
+      return `<span class="${d >= 0 ? "sube" : "baja"}">${d >= 0 ? "+" : ""}${fmt1.format(d)} pp</span> vs ${refPrevio}`;
     }
     const d = pct(actual - previo, previo);
-    return `<span class="${d >= 0 ? "sube" : "baja"}">${d >= 0 ? "+" : ""}${fmt1.format(d)}%</span> vs ${estado.anio - 1}`;
+    return `<span class="${d >= 0 ? "sube" : "baja"}">${d >= 0 ? "+" : ""}${fmt1.format(d)}%</span> vs ${refPrevio}`;
   }
 
   function renderKpis(a, p) {
@@ -226,9 +244,11 @@
         <p class="kpi-valor">${k.v}<span class="kpi-unidad">${k.u}</span></p>
         <p class="kpi-var">${k.var}</p>
       </div>`).join("");
-    document.getElementById("notaKpi").textContent = estado.anio === D.meta.anio_en_curso
-      ? `${estado.anio}* es el año en curso (enero a ${corte(false)}), por eso no se compara con el año anterior.`
-      : "Variación contra el año anterior completo. pp: puntos porcentuales.";
+    let nota;
+    if (estado.anio !== D.meta.anio_en_curso) nota = refPrevio ? "Variación contra el año anterior completo. pp: puntos porcentuales." : "";
+    else if (refPrevio) nota = `${estado.anio}* es el año en curso (1 de enero al ${corte(true).replace(/^el /, "")}). Se compara con el mismo período de ${D.comparable.anio}. pp: puntos porcentuales.`;
+    else nota = `${estado.anio}* es el año en curso (enero a ${corte(false)}). La comparación con el mismo período del año anterior todavía no está disponible.`;
+    document.getElementById("notaKpi").textContent = nota;
   }
 
   // ---------- ECharts: opciones base del tema ----------
@@ -324,19 +344,37 @@
   }
 
   // ---------- Qué se compra ----------
+  const TOP_RUBROS = 12;
+  const rubroTexto = (i) => ((D.dim.rubro_corto && D.dim.rubro_corto[i]) || D.dim.rubro[i]).toLowerCase();
+  function rubroCorto(i) {
+    const c = D.dim.rubro_corto && D.dim.rubro_corto[i];
+    if (c) return c;
+    const n = D.dim.rubro[i];
+    return n.length > 38 ? n.slice(0, 36).replace(/[\s,]+\S*$/, "") + "…" : n;
+  }
   function renderRubro(f) {
     const g = sumar(filas({ anio: f.anio, region: f.region }), (r) => r[2]);
-    const orden = D.dim.rubro.map((n, i) => ({ n, i, o: g[i] || { monto: 0, montoPyme: 0, montoSin: 0 } }))
-      .sort((a, b) => a.o.monto - b.o.monto);
+    // Los TOP_RUBROS de mayor monto van con nombre; el resto se agrupa en una sola barra
+    const todos = D.dim.rubro.map((n, i) => ({ n: rubroCorto(i), full: n, i, o: g[i] || { monto: 0, montoPyme: 0, montoSin: 0 } }))
+      .filter((d) => d.o.monto > 0).sort((a, b) => b.o.monto - a.o.monto);
+    let orden = todos;
+    if (todos.length > TOP_RUBROS + 1) {
+      const resto = todos.slice(TOP_RUBROS);
+      const o = resto.reduce((s, d) => ({ monto: s.monto + d.o.monto, montoPyme: s.montoPyme + d.o.montoPyme, montoSin: s.montoSin + d.o.montoSin }), { monto: 0, montoPyme: 0, montoSin: 0 });
+      orden = todos.slice(0, TOP_RUBROS).concat([{ n: "Resto (" + resto.length + " rubros)", full: "Resto de rubros, ver tabla en la pestaña Datos", i: -2, o }]);
+    }
+    orden = orden.reverse();
     document.getElementById("subRubro").textContent = "US$ millones, " + estado.anio +
       (estado.region >= 0 ? ", " + D.dim.region[estado.region].nombre : "") + ". Clic en una barra para filtrar por ese rubro.";
     const sel = estado.rubro;
     const op = (i) => (sel < 0 || sel === i ? 1 : 0.3);
     const sup = css("--surface-1");
     const ch = grafico("chRubro");
+    const fullDe = (n) => (orden.find((d) => d.n === n) || {}).full || n;
     ch.setOption(Object.assign(base(), {
       grid: { left: 20, right: 24, top: 36, bottom: 8, containLabel: true },
-      tooltip: Object.assign(base().tooltip, { trigger: "axis", axisPointer: { type: "shadow" }, valueFormatter: tipMonto }),
+      tooltip: Object.assign(base().tooltip, { trigger: "axis", axisPointer: { type: "shadow" },
+        formatter: (ps) => esc(fullDe(ps[0].name)) + ps.map((p) => "<br>" + p.marker + p.seriesName + ": <b>" + tipMonto(p.value) + "</b>").join("") }),
       xAxis: ejeValor(), yAxis: ejeCat(orden.map((d) => d.n)),
       series: [
         { name: "MiPyme", type: "bar", stack: "t", barMaxWidth: 26,
@@ -352,50 +390,151 @@
       ] : []),
     }), true);
     ch.off("click");
-    ch.on("click", (p) => { const i = orden[p.dataIndex].i; estado.rubro = estado.rubro === i ? -1 : i; render(); });
+    ch.on("click", (p) => { const i = orden[p.dataIndex].i; if (i < 0) return; estado.rubro = estado.rubro === i ? -1 : i; render(); });
   }
 
-  // ---------- Dónde se compra ----------
+  // ---------- Dónde se compra: mapa + barras ----------
+  const METRICAS = {
+    monto: { t: "Monto", sub: "US$ millones", v: (o) => o.monto, f: (v) => fmt0.format(v), tip: tipMonto },
+    pyme: { t: "% mipyme", sub: "% del monto de cada región que va a mipymes", v: (o) => pct(o.montoPyme, o.monto), f: (v) => fmt1.format(v) + "%", tip: (v) => fmt1.format(v) + "%" },
+    td: { t: "% trato directo", sub: "% del monto de cada región comprado por trato directo", v: (o) => pct(o.montoTD, o.monto), f: (v) => fmt1.format(v) + "%", tip: (v) => fmt1.format(v) + "%" },
+  };
+  let mapaListo = false;
+  function cargarMapa() {
+    if (mapaListo || cargarMapa.pendiente) return;
+    cargarMapa.pendiente = true;
+    fetch("geo/regiones-chile.json").then((r) => r.json()).then((geo) => {
+      echarts.registerMap("chile", geo);
+      mapaListo = true; render();
+    }).catch(() => { document.getElementById("chMapa").textContent = "No se pudo cargar el mapa."; });
+  }
+
   function renderRegion(f) {
+    const met = METRICAS[estado.metrica] || METRICAS.monto;
+    document.querySelectorAll("#fMetrica .chip").forEach((c) => c.setAttribute("aria-checked", String(c.dataset.m === estado.metrica)));
     const g = sumar(filas({ anio: f.anio, rubro: f.rubro }), (r) => r[1]);
-    const lista = D.dim.region.map((r, i) => ({ n: r.nombre, i, o: g[i] || { monto: 0, montoPyme: 0 } }));
-    const tot = Object.values(g).reduce((s, o) => ({ m: s.m + o.monto, p: s.p + o.montoPyme }), { m: 0, p: 0 });
+    // Solo regiones con compras en este corte ("Sin región" en 0 no se muestra)
+    const lista = D.dim.region.map((r, i) => ({ n: r.nombre, cod: r.cod, i, o: g[i] }))
+      .filter((d) => d.o && d.o.monto > 0).map((d) => ({ ...d, v: met.v(d.o) }));
+    const tot = Object.values(g).reduce((s, o) => ({ monto: s.monto + o.monto, montoPyme: s.montoPyme + o.montoPyme, montoTD: s.montoTD + o.montoTD }), { monto: 0, montoPyme: 0, montoTD: 0 });
     const sel = estado.region;
     const op = (i) => (sel < 0 || sel === i ? 1 : 0.3);
-    document.getElementById("subRegion").textContent = "US$ millones, " + estado.anio +
-      (estado.rubro >= 0 ? ", " + D.dim.rubro[estado.rubro].toLowerCase() : "") + ". Clic en una barra para filtrar por esa región.";
+    const titulo = met.t + ", " + estado.anio + (estado.rubro >= 0 ? ", " + rubroCorto(estado.rubro).toLowerCase() : "");
+    document.getElementById("subRegion").textContent = met.sub + ". " + titulo + ". Clic en una región para filtrar por ella.";
 
-    const porMonto = [...lista].sort((a, b) => a.o.monto - b.o.monto);
-    const ch1 = grafico("chRegion");
-    ch1.setOption(Object.assign(base(), {
-      legend: { show: false }, grid: { left: 20, right: 56, top: 8, bottom: 8, containLabel: true },
-      tooltip: Object.assign(base().tooltip, { trigger: "item", valueFormatter: tipMonto }),
-      xAxis: ejeValor(), yAxis: ejeCat(porMonto.map((d) => d.n)),
-      series: [{ name: "Monto", type: "bar", barMaxWidth: 20,
-        data: porMonto.map((d) => ({ value: +d.o.monto.toFixed(1), itemStyle: { opacity: op(d.i) } })),
-        itemStyle: { color: css("--serie-1"), borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => fmt0.format(p.value) } }],
-    }), true);
-    ch1.off("click");
-    ch1.on("click", (p) => { const i = porMonto[p.dataIndex].i; estado.region = estado.region === i ? -1 : i; render(); });
+    // Mapa (las regiones sin geometría, como "Sin región", quedan solo en las barras)
+    if (mapaListo) {
+      // Cinco tramos con la misma cantidad de regiones cada uno (la Metropolitana no aplasta la escala)
+      const vals = lista.filter((d) => d.cod !== "ND").map((d) => d.v).sort((x, y) => x - y);
+      const oscuro = document.documentElement.dataset.theme !== "light";
+      const colores = oscuro ? ["#5A4018", "#7A5518", "#A06B12", "#C8830D", "#F59E0B"] : ["#FBE3C2", "#F2BD7A", "#E0913A", "#C46A12", "#8A3B07"];
+      const cortes = [0.2, 0.4, 0.6, 0.8].map((q) => vals[Math.min(vals.length - 1, Math.floor(q * vals.length))]);
+      const lims = [vals[0]].concat(cortes, [vals[vals.length - 1]]);
+      const piezas = [];
+      for (let k = 0; k < 5; k++) {
+        if (k > 0 && lims[k] === lims[k - 1]) continue;
+        piezas.push({ gte: lims[k], lt: k === 4 ? lims[5] + 1e-9 : lims[k + 1], color: colores[k], label: met.f(lims[k]) + " a " + met.f(lims[k + 1]) });
+      }
+      const chM = grafico("chMapa");
+      chM.setOption({
+        textStyle: { fontFamily: "Inter, system-ui, sans-serif" },
+        tooltip: Object.assign(base().tooltip, { trigger: "item",
+          formatter: (p) => { const d = lista.find((x) => x.cod === p.name); return d ? esc(d.n) + "<br><b>" + met.tip(d.v) + "</b>" : esc(p.name); } }),
+        visualMap: { type: "piecewise", pieces: piezas.reverse(), orient: "vertical", left: 0, bottom: 10, itemWidth: 14, itemHeight: 10, itemGap: 6,
+          textStyle: { color: css("--ink-muted"), fontSize: 11 } },
+        series: [{ type: "map", map: "chile", roam: false, top: 10, bottom: 10, left: "48%", aspectScale: 0.85, selectedMode: false,
+          itemStyle: { borderColor: css("--surface-1"), borderWidth: 0.8, areaColor: css("--surface-2") },
+          emphasis: { label: { show: false }, itemStyle: { areaColor: css("--serie-2") } },
+          data: lista.filter((d) => d.cod !== "ND").map((d) => ({ name: d.cod, value: +d.v.toFixed(1), itemStyle: { opacity: op(d.i) } })) }],
+      }, true);
+      chM.off("click");
+      chM.on("click", (p) => { const d = lista.find((x) => x.cod === p.name); if (!d) return; estado.region = estado.region === d.i ? -1 : d.i; render(); });
+    } else cargarMapa();
 
-    const porPyme = [...lista].map((d) => ({ ...d, p: pct(d.o.montoPyme, d.o.monto) })).sort((a, b) => a.p - b.p);
-    const ch2 = grafico("chRegionPyme");
-    ch2.setOption(Object.assign(base(), {
-      legend: { show: false }, grid: { left: 20, right: 56, top: 28, bottom: 8, containLabel: true },
-      tooltip: Object.assign(base().tooltip, { trigger: "item", valueFormatter: (v) => fmt1.format(v) + "%" }),
-      xAxis: ejeValor({ min: 0, max: 100, axisLabel: { color: css("--ink-subtle"), formatter: "{value}%" } }),
-      yAxis: ejeCat(porPyme.map((d) => d.n)),
-      series: [{ name: "% mipyme", type: "bar", barMaxWidth: 20,
-        data: porPyme.map((d) => ({ value: +d.p.toFixed(1), itemStyle: { opacity: op(d.i) } })),
+    // Barras ordenadas por la métrica elegida
+    const orden = [...lista].sort((a, b) => a.v - b.v);
+    const promedio = met.v(tot);
+    const ch = grafico("chRegion");
+    ch.setOption(Object.assign(base(), {
+      legend: { show: false }, grid: { left: 20, right: 60, top: 28, bottom: 8, containLabel: true },
+      tooltip: Object.assign(base().tooltip, { trigger: "item", valueFormatter: met.tip }),
+      xAxis: met === METRICAS.monto ? ejeValor() : ejeValor({ min: 0, axisLabel: { color: css("--ink-subtle"), formatter: "{value}%" } }),
+      yAxis: ejeCat(orden.map((d) => d.n)),
+      series: [{ name: met.t, type: "bar", barMaxWidth: 18,
+        data: orden.map((d) => ({ value: +d.v.toFixed(1), itemStyle: { opacity: op(d.i) } })),
         itemStyle: { color: css("--serie-1"), borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => fmt1.format(p.value) + "%" },
-        markLine: { symbol: "none", silent: true, lineStyle: { color: css("--ink-subtle"), type: "dashed" },
-          label: { formatter: "País " + fmt1.format(pct(tot.p, tot.m)) + "%", color: css("--ink-muted"), position: "end" },
-          data: [{ xAxis: +pct(tot.p, tot.m).toFixed(1) }] } }],
+        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => met.f(p.value) },
+        markLine: met === METRICAS.monto ? undefined : { symbol: "none", silent: true, lineStyle: { color: css("--ink-subtle"), type: "dashed" },
+          label: { formatter: "País " + met.f(promedio), color: css("--ink-muted"), position: "end" },
+          data: [{ xAxis: +promedio.toFixed(1) }] } }],
     }), true);
-    ch2.off("click");
-    ch2.on("click", (p) => { if (p.componentType !== "series") return; const i = porPyme[p.dataIndex].i; estado.region = estado.region === i ? -1 : i; render(); });
+    ch.off("click");
+    ch.on("click", (p) => { if (p.componentType !== "series") return; const i = orden[p.dataIndex].i; estado.region = estado.region === i ? -1 : i; render(); });
+  }
+
+  // ---------- Hallazgos: se calculan con el último año completo ----------
+  function renderHallazgos() {
+    const cont = document.getElementById("hallazgosLista");
+    const completos = D.dim.anio.filter((a) => a !== D.meta.anio_en_curso);
+    if (!completos.length) return;
+    const anio = completos[completos.length - 1];
+    const ia = D.dim.anio.indexOf(anio);
+    const rows = D.cubo.filter((r) => r[0] === ia);
+    const t = sumar(rows)._;
+    if (!t) return;
+    const r0 = (v) => Math.round(v);
+    const items = [];
+
+    // 1. Pymes: órdenes vs monto
+    const ordG = rows.filter((r) => D.dim.tamano[r[4]] === "Grande").reduce((s, r) => s + r[6], 0);
+    const montoG = rows.filter((r) => D.dim.tamano[r[4]] === "Grande").reduce((s, r) => s + r[5], 0);
+    const tkP = (t.montoPyme / t.ordPyme) * 1000, tkG = (montoG / ordG) * 1000; // US$ miles por orden
+    items.push({
+      h: `Las pymes reciben ${r0(pct(t.ordPyme, t.ordenes))} de cada 100 órdenes, pero solo ${r0(pct(t.montoPyme, t.monto))} de cada 100 dólares`,
+      p: `En ${anio}, la orden promedio de una mipyme fue de US$ ${fmt1.format(tkP)} mil, contra US$ ${fmt1.format(tkG)} mil de una gran empresa. Un ${fmt1.format(pct(t.montoSin, t.monto))}% del monto fue a proveedores sin clasificar (sobre todo personas naturales), así que la participación pyme real puede ser algo mayor.`,
+      q: "¿Tu ticket promedio te deja fuera de las compras grandes?",
+    });
+
+    // 2. Compra Ágil
+    const iCA = D.dim.tipo.indexOf("Compra ágil");
+    if (iCA >= 0) {
+      const ca = sumar(rows.filter((r) => r[3] === iCA))._;
+      if (ca) items.push({
+        h: `Compra Ágil: ${r0(pct(ca.ordenes, t.ordenes))} de cada 100 órdenes y apenas ${fmt1.format(pct(ca.monto, t.monto))}% del monto`,
+        p: `Es la modalidad para compras pequeñas y rápidas. Ahí las mipymes se llevan el ${fmt1.format(pct(ca.montoPyme, ca.monto))}% del monto, frente al ${fmt1.format(pct(t.montoPyme, t.monto))}% del total de compras del Estado.`,
+        q: "¿Tienes tu catálogo listo para cotizar en 24 horas?",
+      });
+    }
+
+    // 3. Trato directo por rubro (rubros con nombre y al menos 2% del monto)
+    const gr = sumar(rows, (r) => r[2]);
+    const rub = Object.entries(gr).map(([i, o]) => ({ i: +i, o, td: pct(o.montoTD, o.monto) }))
+      .filter((d) => !/^otros/i.test(D.dim.rubro[d.i]) && d.o.monto >= t.monto * 0.02).sort((a, b) => b.td - a.td);
+    if (rub.length >= 2) items.push({
+      h: `El trato directo se lleva ${fmt1.format(pct(t.montoTD, t.monto))}% del monto, y en ${rubroTexto(rub[0].i)} llega a ${fmt1.format(rub[0].td)}%`,
+      p: `El trato directo es la compra sin competencia abierta, permitida en casos como proveedor único o emergencia. Después de ${rubroTexto(rub[0].i)}, el rubro donde más pesa es ${rubroTexto(rub[1].i)} (${fmt1.format(rub[1].td)}%).`,
+      q: "Si vendes en esos rubros: ¿cuánto de tu venta al Estado depende de no tener competencia?",
+    });
+
+    // 4. Regiones vs Metropolitana
+    const iRM = D.dim.region.findIndex((r) => r.cod === "RM");
+    if (iRM >= 0) {
+      const gReg = sumar(rows, (r) => (r[1] === iRM ? "rm" : D.dim.region[r[1]].cod === "ND" ? "nd" : "reg"));
+      const rm = gReg.rm, reg = gReg.reg;
+      const porReg = sumar(rows, (r) => r[1]);
+      const top = Object.entries(porReg).map(([i, o]) => ({ i: +i, o, p: pct(o.montoPyme, o.monto) }))
+        .filter((d) => d.i !== iRM && D.dim.region[d.i].cod !== "ND" && d.o.monto >= t.monto * 0.005).sort((a, b) => b.p - a.p)[0];
+      if (rm && reg) items.push({
+        h: `En regiones, las pymes se llevan ${r0(pct(reg.montoPyme, reg.monto))} de cada 100 dólares; en la Metropolitana, ${r0(pct(rm.montoPyme, rm.monto))}`,
+        p: `La Región Metropolitana, donde se concentran ministerios y servicios centrales, explica el ${fmt1.format(pct(rm.monto, t.monto))}% de todo lo que compra el Estado, y le compra sobre todo a grandes empresas.` +
+          (top ? ` La región donde las pymes pesan más es ${D.dim.region[top.i].nombre} (${fmt1.format(top.p)}%).` : ""),
+        q: "¿Dónde está la demanda que hoy no estás atendiendo?",
+      });
+    }
+
+    cont.innerHTML = items.map((d) => `<li><h3>${esc(d.h)}</h3><p>${esc(d.p)}</p><p class="pregunta">${esc(d.q)}</p></li>`).join("");
+    document.getElementById("notaHallazgos").textContent =
+      `Cifras de ${anio}, el último año completo. Se recalculan solas con cada actualización de los datos.`;
   }
 
   // ---------- Tabla y CSV ----------
@@ -425,13 +564,18 @@
 
   function renderCuadre() {
     const fmtV = (v) => (v == null ? "Pendiente" : (Number.isInteger(v) ? fmt0.format(v) : fmt1.format(v)));
+    const NOMBRE = { cuadra: "Cuadra", explicada: "Diferencia explicada", revisar: "En revisión" };
     document.querySelector("#tablaCuadre tbody").innerHTML = D.cuadre.map((c) => {
-      let est = "Pendiente";
+      let est = "Pendiente", cls = "";
       if (c.calculado != null) {
         const dif = Math.abs(pct(c.calculado - c.oficial, c.oficial));
-        est = dif <= 1 ? "Cuadra" : "Revisar (" + fmt1.format(dif) + "%)";
+        const clave = c.estado || (dif <= 1 ? "cuadra" : c.nota ? "explicada" : "revisar");
+        est = NOMBRE[clave] || clave;
+        if (clave !== "cuadra") est += " (" + fmt1.format(dif) + "%)";
+        cls = " estado-" + clave;
       }
-      return `<tr><td>${c.anio}</td><td>${c.indicador}</td><td class="num">${fmtV(c.oficial)}</td><td class="num">${fmtV(c.calculado)}</td><td><span class="estado">${est}</span></td></tr>`;
+      const nota = c.nota ? `<div class="cuadre-nota">${esc(c.nota)}</div>` : "";
+      return `<tr><td>${c.anio}</td><td>${esc(c.indicador)}${nota}</td><td class="num">${fmtV(c.oficial)}</td><td class="num">${fmtV(c.calculado)}</td><td><span class="estado${cls}">${est}</span></td></tr>`;
     }).join("");
   }
 })();
