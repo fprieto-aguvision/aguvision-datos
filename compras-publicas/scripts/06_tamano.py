@@ -43,6 +43,8 @@ from config import BASE_DUCKDB, DATOS_EXTERNOS, DOCS, RAIZ
 
 CARPETA_SII = DATOS_EXTERNOS / "sii"
 MAPA_SII = RAIZ / "referencias" / "sii_tramo.parquet"
+# Razón social por RUT (solo proveedores con órdenes). La usa 05_exportar.py para el top de proveedores.
+MAPA_RAZON = RAIZ / "referencias" / "sii_razon_social.parquet"
 
 # Tramo según ventas del SII (13 valores) -> grupo de tamaño. Ver notas metodológicas de la nómina.
 GRUPO_TRAMO = {1: "Sin información", 2: "Micro", 3: "Micro", 4: "Micro",
@@ -56,7 +58,8 @@ RUT_MIN_PJ = 50_000_000
 
 # Columnas que se buscan en el encabezado (comparadas con comun.normalizar, por prefijo)
 COLS_SII = {"anio": "anocomercial", "rut": "rut", "dv": "dv", "tramo": "tramosegunventas",
-            "trabajadores": "numerodetrabajadores", "region": "region", "rubro": "rubroeconomico"}
+            "trabajadores": "numerodetrabajadores", "region": "region", "rubro": "rubroeconomico",
+            "razon": "razonsocial"}
 
 
 def fmt_n(x, dec=0):
@@ -134,8 +137,9 @@ def generar_mapa(con):
     partes = []
     for a in archivos:
         partes.append(f"""SELECT TRY_CAST(rut AS BIGINT) AS rut, TRY_CAST(anio AS SMALLINT) AS anio,
-                                  TRY_CAST(tramo AS TINYINT) AS tramo FROM ({leer_nomina(con, a)}) s""")
-    con.execute("CREATE OR REPLACE TEMP TABLE nom AS SELECT rut, anio, max(tramo) AS tramo FROM ("
+                                  TRY_CAST(tramo AS TINYINT) AS tramo, nullif(trim(razon), '') AS razon
+                           FROM ({leer_nomina(con, a)}) s""")
+    con.execute("CREATE OR REPLACE TEMP TABLE nom AS SELECT rut, anio, max(tramo) AS tramo, max(razon) AS razon FROM ("
                 + " UNION ALL ".join(partes) + ") WHERE rut IS NOT NULL AND anio IS NOT NULL GROUP BY rut, anio")
     ultimo = con.execute("SELECT max(anio) FROM nom").fetchone()[0]
     hay_oc = con.execute("""SELECT count(*) FROM information_schema.tables
@@ -154,6 +158,16 @@ def generar_mapa(con):
                     TO '{ruta}' (FORMAT parquet, COMPRESSION zstd)""")
     n = con.execute(f"SELECT count(*) FROM read_parquet('{ruta}')").fetchone()[0]
     print(f"  {MAPA_SII}: {fmt_n(n)} filas, {MAPA_SII.stat().st_size / 1e6:.1f} MB (nómina más reciente: {ultimo})")
+    # Razón social: la de la nómina más reciente donde aparece el RUT. Solo RUT con órdenes, para que
+    # el archivo sea chico; los proveedores nuevos se quedan con el nombre que trae ChileCompra.
+    filtro_rs = "rut IN (SELECT rut FROM ruts_oc)" if hay_oc else f"anio = {ultimo}"
+    ruta = str(MAPA_RAZON).replace("\\", "/")
+    con.execute(f"""COPY (SELECT rut, arg_max(razon, anio) AS razon_social FROM nom
+                          WHERE razon IS NOT NULL AND rut >= {RUT_MIN_PJ} AND ({filtro_rs})
+                          GROUP BY rut ORDER BY rut)
+                    TO '{ruta}' (FORMAT parquet, COMPRESSION zstd)""")
+    n = con.execute(f"SELECT count(*) FROM read_parquet('{ruta}')").fetchone()[0]
+    print(f"  {MAPA_RAZON}: {fmt_n(n)} razones sociales, {MAPA_RAZON.stat().st_size / 1e6:.1f} MB")
 
 
 def construir_tamano(con):
