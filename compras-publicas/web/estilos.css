@@ -105,6 +105,8 @@ select { background: var(--surface-1); color: var(--ink); border: 1px solid var(
 .grafico figcaption p { color: var(--ink-subtle); font-size: .85rem; margin: 4px 0 0; }
 .chart { width: 100%; height: 340px; margin-top: 10px; }
 .chart.alto { height: 460px; }
+.cifra-panel { font-family: var(--display); font-size: 1.2rem; font-weight: 600; margin: 0 0 16px; }
+.cifra-panel strong { color: var(--accent); font-weight: 800; }
 .grilla-mapa { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 16px; }
 .chart.mapa { height: 620px; }
 .filtro-metrica { margin-bottom: 8px; }
