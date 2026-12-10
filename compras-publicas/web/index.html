@@ -88,6 +88,7 @@
       <button role="tab" aria-selected="false" data-tab="como" id="tab-como">Cómo se compra</button>
       <button role="tab" aria-selected="false" data-tab="que" id="tab-que">Qué se compra</button>
       <button role="tab" aria-selected="false" data-tab="donde" id="tab-donde">Dónde se compra</button>
+      <button role="tab" aria-selected="false" data-tab="quien" id="tab-quien">A quién se compra</button>
       <button role="tab" aria-selected="false" data-tab="datos" id="tab-datos">Datos</button>
     </div>
 
@@ -141,6 +142,15 @@
           <div class="chart alto" id="chRegion"></div>
         </figure>
       </div>
+    </div>
+
+    <div class="panel" role="tabpanel" id="panel-quien" aria-labelledby="tab-quien" hidden>
+      <p class="cifra-panel" id="concProv"></p>
+      <figure class="grafico">
+        <figcaption><h3>Los 10 proveedores con más monto</h3><p id="subProv">US$ millones</p></figcaption>
+        <div class="chart alto" id="chProv"></div>
+      </figure>
+      <p class="nota">Monto de órdenes de compra a cada proveedor según su RUT, sin las órdenes que ChileCompra excluye de sus cifras oficiales. Por privacidad, las personas naturales aparecen sin nombre.</p>
     </div>
 
     <div class="panel" role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" hidden>

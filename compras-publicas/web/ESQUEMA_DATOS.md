@@ -62,3 +62,11 @@ Si `estado` no viene, la página usa "Cuadra" con diferencia de 1% o menos, "Dif
 ## Mapa
 
 `geo/regiones-chile.json`, derivado de Natural Earth (dominio público). Cada región usa en `name` el mismo `cod` de `dim.region`. Detalle en `geo/FUENTE.md`.
+
+## `proveedores_top` (opcional)
+
+```
+{"campos": ["anio","region","rubro","prov","monto","ordenes"], "filas": [...], "dim": [{"nombre": "...", "tamano": 0}]}
+```
+
+Top 10 de proveedores por monto, por cada año, en tres cortes: todo el país (`region` = -1, `rubro` = -1), cada región (`rubro` = -1) y cada rubro (`region` = -1). `region` y `rubro` usan los índices de `dim`, y `prov` es el índice en `proveedores_top.dim`, cuyo `tamano` es el índice en `dim.tamano`. Las personas naturales van como "Persona natural", sin nombre ni RUT. No se publica ningún RUT. Si la vista tiene región y rubro a la vez, la página muestra el top de la región. Si este campo no viene, la pestaña "A quién se compra" avisa que el gráfico todavía no está disponible.

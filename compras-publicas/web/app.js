@@ -196,6 +196,7 @@
     renderTrato();
     renderRubro(f);
     renderRegion(f);
+    renderProveedores(f);
     renderTabla(f);
     renderCuadre();
   }
@@ -534,6 +535,48 @@
     cont.innerHTML = items.map((d) => `<li><h3>${esc(d.h)}</h3><p>${esc(d.p)}</p><p class="pregunta">${esc(d.q)}</p></li>`).join("");
     document.getElementById("notaHallazgos").textContent =
       `Cifras de ${anio}, el último año completo. Se recalculan solas con cada actualización de los datos.`;
+  }
+
+  // ---------- A quién se compra: top 10 proveedores ----------
+  // proveedores_top trae el top por año en tres cortes: país, cada región y cada rubro (no región + rubro a la vez)
+  function renderProveedores(f) {
+    const P = D.proveedores_top, sub = document.getElementById("subProv"), conc = document.getElementById("concProv");
+    const el = document.getElementById("chProv");
+    if (!P || !P.filas || !P.filas.length) {
+      conc.textContent = "";
+      sub.textContent = "Este gráfico aparecerá cuando la actualización de datos incluya los proveedores.";
+      if (graficos.chProv) { graficos.chProv.dispose(); delete graficos.chProv; }
+      el.style.display = "none";
+      return;
+    }
+    el.style.display = "";
+    const ia = D.dim.anio.indexOf(f.anio);
+    let reg = f.region, rub = f.rubro, aviso = "";
+    if (reg >= 0 && rub >= 0) { rub = -1; aviso = " Con región y rubro a la vez se muestra el top de la región, para todos los rubros."; }
+    const top = P.filas.filter((r) => r[0] === ia && r[1] === reg && r[2] === rub).sort((a, b) => b[4] - a[4]).slice(0, 10);
+    const total = (sumar(filas({ anio: f.anio, region: reg, rubro: rub }))._ || { monto: 0 }).monto;
+    const sumaTop = top.reduce((s, r) => s + r[4], 0);
+    const donde = (reg >= 0 ? " en " + D.dim.region[reg].nombre : "") + (rub >= 0 ? " en " + rubroTexto(rub) : "");
+    sub.textContent = "US$ millones, " + estado.anio + donde + ". Color según tamaño del proveedor." + aviso;
+    conc.innerHTML = top.length && total
+      ? `Los ${top.length} proveedores más grandes${esc(donde)} se llevan <strong>${fmt1.format(pct(sumaTop, total))}%</strong> del monto ${esc(etiquetaAnio())}.`
+      : "";
+    const colorTam = [css("--serie-1"), css("--serie-2"), css("--serie-sin") || css("--ink-subtle")];
+    const nombre = (r) => P.dim[r[3]].nombre;
+    const datos = [...top].reverse();
+    const corto = (n) => (n.length > 34 ? n.slice(0, 32).replace(/[\s,.]+\S*$/, "") + "…" : n);
+    grafico("chProv").setOption(Object.assign(base(), {
+      grid: { left: 20, right: 70, top: 36, bottom: 8, containLabel: true },
+      tooltip: Object.assign(base().tooltip, { trigger: "item",
+        formatter: (p) => { const r = datos[p.dataIndex]; return esc(nombre(r)) + "<br>" + esc(D.dim.tamano[P.dim[r[3]].tamano] || "") +
+          "<br>Monto: <b>" + tipMonto(r[4]) + "</b><br>Órdenes: " + fmt0.format(r[5]); } }),
+      xAxis: ejeValor(), yAxis: ejeCat(datos.map((r) => corto(nombre(r)))),
+      // Una serie por tamaño, apiladas: cada barra solo tiene valor en la serie de su tamaño
+      series: D.dim.tamano.map((t, k) => ({ name: t, type: "bar", stack: "p", barMaxWidth: 22,
+        data: datos.map((r) => ((P.dim[r[3]].tamano === k) ? +r[4].toFixed(1) : "-")),
+        itemStyle: { color: colorTam[k], borderRadius: [0, 4, 4, 0] },
+        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => fmt0.format(p.value) } })),
+    }), true);
   }
 
   // ---------- Tabla y CSV ----------
