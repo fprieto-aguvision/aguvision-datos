@@ -234,7 +234,7 @@
   function renderKpis(a, p) {
     const pmA = pct(a.montoPyme, a.monto), tdA = pct(a.montoTD, a.monto);
     const items = [
-      { e: "Monto transado", v: fmt0.format(a.monto), u: "US$ M", var: variacion(a.monto, p && p.monto) },
+      { e: "Monto transado", v: a.monto > 0 && a.monto < 1 ? fmt0.format(a.monto * 1000) : a.monto < 10 ? fmt1.format(a.monto) : fmt0.format(a.monto), u: a.monto > 0 && a.monto < 1 ? "US$ mil" : "US$ M", var: variacion(a.monto, p && p.monto) },
       { e: "Órdenes de compra", v: fmt0.format(a.ordenes), u: "", var: variacion(a.ordenes, p && p.ordenes) },
       { e: "Monto que va a mipymes", v: fmt1.format(pmA), u: "%", var: variacion(pmA, p && pct(p.montoPyme, p.monto), "pp") },
       { e: "Monto por trato directo", v: fmt1.format(tdA), u: "%", var: variacion(tdA, p && pct(p.montoTD, p.monto), "pp") },
@@ -266,7 +266,7 @@
     };
   }
   const ejeValor = (extra) => Object.assign({
-    type: "value", axisLabel: { color: css("--ink-subtle"), formatter: (v) => fmt0.format(v) },
+    type: "value", axisLabel: { color: css("--ink-subtle"), formatter: (v) => fmtM(v) },
     splitLine: { lineStyle: { color: css("--border") } }, axisLine: { show: false },
   }, extra || {});
   const ejeCat = (data, extra) => Object.assign({
@@ -277,7 +277,15 @@
     if (!graficos[id]) graficos[id] = echarts.init(document.getElementById(id), null, { renderer: "svg" });
     return graficos[id];
   }
-  const tipMonto = (v) => "US$ " + fmt1.format(v) + " M";
+  // Montos en US$ millones con unidad adaptable: bajo 1 millón se muestran en miles para que no queden en 0
+  function fmtM(v) {
+    const a = Math.abs(v);
+    if (a === 0) return "0";
+    if (a >= 10) return fmt0.format(v);
+    if (a >= 1) return fmt1.format(v) + " M";
+    return fmt0.format(v * 1000) + " mil";
+  }
+  const tipMonto = (v) => "US$ " + (Math.abs(v) >= 1 ? fmt1.format(v) + " M" : fmt0.format(v * 1000) + " mil");
 
   // ---------- Panorama: serie mensual ----------
   function renderMensual() {
@@ -294,7 +302,7 @@
     [...mapa.keys()].sort((a, b) => a - b).forEach((k) => {
       const anio = D.dim.anio[Math.floor(k / 100)], mes = k % 100;
       etiquetas.push(MESES[mes - 1] + " " + String(anio).slice(2));
-      pyme.push(+mapa.get(k).p.toFixed(1)); grande.push(+mapa.get(k).g.toFixed(1)); sin.push(+mapa.get(k).s.toFixed(1));
+      pyme.push(+mapa.get(k).p.toFixed(3)); grande.push(+mapa.get(k).g.toFixed(3)); sin.push(+mapa.get(k).s.toFixed(3));
     });
     document.getElementById("notaMensual").textContent =
       estado.rubro >= 0 ? "Este gráfico no se filtra por rubro en esta versión." : "";
@@ -322,9 +330,9 @@
       grid: { left: 20, right: 60, top: 8, bottom: 8, containLabel: true },
       tooltip: Object.assign(base().tooltip, { trigger: "item", valueFormatter: tipMonto }),
       xAxis: ejeValor(), yAxis: ejeCat(datos.map((d) => d.t)),
-      series: [{ name: "Monto", type: "bar", data: datos.map((d) => +d.v.toFixed(1)), barMaxWidth: 26,
+      series: [{ name: "Monto", type: "bar", data: datos.map((d) => +d.v.toFixed(3)), barMaxWidth: 26,
         itemStyle: { color: css("--serie-1"), borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => fmt0.format(p.value) } }],
+        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => fmtM(p.value) } }],
     }), true);
   }
 
@@ -378,14 +386,14 @@
       xAxis: ejeValor(), yAxis: ejeCat(orden.map((d) => d.n)),
       series: [
         { name: "MiPyme", type: "bar", stack: "t", barMaxWidth: 26,
-          data: orden.map((d) => ({ value: +d.o.montoPyme.toFixed(1), itemStyle: { opacity: op(d.i) } })),
+          data: orden.map((d) => ({ value: +d.o.montoPyme.toFixed(3), itemStyle: { opacity: op(d.i) } })),
           itemStyle: { color: css("--serie-1"), borderColor: sup, borderWidth: 1 } },
         { name: "Grandes empresas", type: "bar", stack: "t",
-          data: orden.map((d) => ({ value: +(d.o.monto - d.o.montoPyme - d.o.montoSin).toFixed(1), itemStyle: { opacity: op(d.i) } })),
+          data: orden.map((d) => ({ value: +(d.o.monto - d.o.montoPyme - d.o.montoSin).toFixed(3), itemStyle: { opacity: op(d.i) } })),
           itemStyle: { color: css("--serie-2"), borderColor: sup, borderWidth: 1 } },
       ].concat(IDX_SIN >= 0 ? [
         { name: "Sin clasificar", type: "bar", stack: "t",
-          data: orden.map((d) => ({ value: +d.o.montoSin.toFixed(1), itemStyle: { opacity: op(d.i) } })),
+          data: orden.map((d) => ({ value: +d.o.montoSin.toFixed(3), itemStyle: { opacity: op(d.i) } })),
           itemStyle: { color: css("--serie-sin"), borderColor: sup, borderWidth: 1 } },
       ] : []),
     }), true);
@@ -395,7 +403,7 @@
 
   // ---------- Dónde se compra: mapa + barras ----------
   const METRICAS = {
-    monto: { t: "Monto", sub: "US$ millones", v: (o) => o.monto, f: (v) => fmt0.format(v), tip: tipMonto },
+    monto: { t: "Monto", sub: "US$ millones", v: (o) => o.monto, f: (v) => fmtM(v), tip: tipMonto },
     pyme: { t: "% mipyme", sub: "% del monto de cada región que va a mipymes", v: (o) => pct(o.montoPyme, o.monto), f: (v) => fmt1.format(v) + "%", tip: (v) => fmt1.format(v) + "%" },
     td: { t: "% trato directo", sub: "% del monto de cada región comprado por trato directo", v: (o) => pct(o.montoTD, o.monto), f: (v) => fmt1.format(v) + "%", tip: (v) => fmt1.format(v) + "%" },
   };
@@ -445,7 +453,7 @@
         series: [{ type: "map", map: "chile", roam: false, top: 10, bottom: 10, left: "48%", aspectScale: 0.85, selectedMode: false,
           itemStyle: { borderColor: css("--surface-1"), borderWidth: 0.8, areaColor: css("--surface-2") },
           emphasis: { label: { show: false }, itemStyle: { areaColor: css("--serie-2") } },
-          data: lista.filter((d) => d.cod !== "ND").map((d) => ({ name: d.cod, value: +d.v.toFixed(1), itemStyle: { opacity: op(d.i) } })) }],
+          data: lista.filter((d) => d.cod !== "ND").map((d) => ({ name: d.cod, value: +d.v.toFixed(3), itemStyle: { opacity: op(d.i) } })) }],
       }, true);
       chM.off("click");
       chM.on("click", (p) => { const d = lista.find((x) => x.cod === p.name); if (!d) return; estado.region = estado.region === d.i ? -1 : d.i; render(); });
@@ -461,7 +469,7 @@
       xAxis: met === METRICAS.monto ? ejeValor() : ejeValor({ min: 0, axisLabel: { color: css("--ink-subtle"), formatter: "{value}%" } }),
       yAxis: ejeCat(orden.map((d) => d.n)),
       series: [{ name: met.t, type: "bar", barMaxWidth: 18,
-        data: orden.map((d) => ({ value: +d.v.toFixed(1), itemStyle: { opacity: op(d.i) } })),
+        data: orden.map((d) => ({ value: +d.v.toFixed(3), itemStyle: { opacity: op(d.i) } })),
         itemStyle: { color: css("--serie-1"), borderRadius: [0, 4, 4, 0] },
         label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => met.f(p.value) },
         markLine: met === METRICAS.monto ? undefined : { symbol: "none", silent: true, lineStyle: { color: css("--ink-subtle"), type: "dashed" },
@@ -579,9 +587,9 @@
         rich: { n: { color: css("--ink-muted"), fontSize: 12 }, f: { color: css("--ink-subtle"), fontSize: 11, fontStyle: "italic" } } } }),
       // Una serie por tamaño, apiladas: cada barra solo tiene valor en la serie de su tamaño
       series: D.dim.tamano.map((t, k) => ({ name: t, type: "bar", stack: "p", barMaxWidth: 22,
-        data: datos.map((r) => ((P.dim[r[3]].tamano === k) ? +r[4].toFixed(1) : "-")),
+        data: datos.map((r) => ((P.dim[r[3]].tamano === k) ? +r[4].toFixed(3) : "-")),
         itemStyle: { color: colorTam[k], borderRadius: [0, 4, 4, 0] },
-        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => fmt0.format(p.value) } })),
+        label: { show: true, position: "right", color: css("--ink-muted"), formatter: (p) => fmtM(p.value) } })),
     }), true);
   }
 
@@ -590,7 +598,7 @@
     const g = sumar(filas(f), (r) => r[2]);
     const filasT = Object.entries(g).map(([i, o]) => ({ n: D.dim.rubro[i], o })).sort((a, b) => b.o.monto - a.o.monto);
     const tot = sumar(filas(f))._;
-    const fila = (n, o, b) => `<tr${b ? ' style="font-weight:700"' : ""}><td>${n}</td><td class="num">${fmt1.format(o.monto)}</td><td class="num">${fmt0.format(o.ordenes)}</td><td class="num">${fmt1.format(pct(o.montoPyme, o.monto))}%</td><td class="num">${fmt1.format(pct(o.montoTD, o.monto))}%</td></tr>`;
+    const fila = (n, o, b) => `<tr${b ? ' style="font-weight:700"' : ""}><td>${n}</td><td class="num">${o.monto > 0 && o.monto < 1 ? new Intl.NumberFormat("es-CL", { minimumFractionDigits: 2, maximumFractionDigits: 3 }).format(o.monto) : fmt1.format(o.monto)}</td><td class="num">${fmt0.format(o.ordenes)}</td><td class="num">${fmt1.format(pct(o.montoPyme, o.monto))}%</td><td class="num">${fmt1.format(pct(o.montoTD, o.monto))}%</td></tr>`;
     document.querySelector("#tablaRubros tbody").innerHTML =
       filasT.map((d) => fila(d.n, d.o)).join("") + (tot ? fila("Total", tot, true) : "");
   }
