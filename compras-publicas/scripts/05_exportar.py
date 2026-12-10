@@ -16,6 +16,7 @@ from datetime import date
 import duckdb
 
 import reglas as R
+from comun import normalizar
 from config import BASE_DUCKDB, DATOS_ORO, DOCS, RAIZ
 
 ANIO_CUADRE = 2025
@@ -42,6 +43,11 @@ def revisar_cuadre(borrador):
 
 
 RUT_PERSONA_JURIDICA_DESDE = 50_000_000   # bajo esto (o RUT ilegible) se trata como persona natural
+MAPA_RAZON = RAIZ / "referencias" / "sii_razon_social.parquet"   # lo genera 06_tamano.py --generar-mapa
+
+
+def limpiar(texto):
+    return " ".join(html.unescape(texto or "").split())
 
 
 def armar_top_proveedores(con, i_anio, i_reg, i_rub, i_tam):
@@ -51,6 +57,11 @@ def armar_top_proveedores(con, i_anio, i_reg, i_rub, i_tam):
         WHERE table_schema = 'oro' AND table_name = 'top_proveedores_web'""").fetchone()[0]
     if not hay:
         return None
+    razon = {}
+    if MAPA_RAZON.exists():
+        ruta = str(MAPA_RAZON).replace("\\", "/")
+        razon = dict(con.execute(f"""SELECT m.rut, m.razon_social FROM read_parquet('{ruta}') m
+            WHERE m.rut IN (SELECT rut_num FROM oro.top_proveedores_web)""").fetchall())
     dim, idx, filas = [], {}, []
     for corte, anio, reg, rub, rut, nombre, tam, monto, ords, _ in con.execute("""
             SELECT corte, anio, region_cod, rubro, rut_num, proveedor, tamano, monto_usd_mm, ordenes, ranking
@@ -58,13 +69,21 @@ def armar_top_proveedores(con, i_anio, i_reg, i_rub, i_tam):
         if anio not in i_anio or (reg is not None and reg not in i_reg) or (rub is not None and rub not in i_rub):
             continue
         t = i_tam.get(tam)
+        entrada = {"tamano": t}
         if rut is None or rut < RUT_PERSONA_JURIDICA_DESDE:
-            clave, nom = ("natural", t), "Persona natural"
+            clave, entrada["nombre"] = ("natural", t), "Persona natural"
         else:
-            clave, nom = ("rut", rut), " ".join(html.unescape(nombre or "Sin nombre").split())
+            clave = ("rut", rut)
+            fantasia = limpiar(nombre) or "Sin nombre"
+            rs = limpiar(razon.get(rut))
+            # nombre = razón social del SII si la hay; el nombre que informa ChileCompra (sucursal o
+            # nombre de fantasía) va en "fantasia" cuando es distinto
+            entrada["nombre"] = rs or fantasia
+            if rs and normalizar(rs) != normalizar(fantasia):
+                entrada["fantasia"] = fantasia
         if clave not in idx:
             idx[clave] = len(dim)
-            dim.append({"nombre": nom, "tamano": t})
+            dim.append(entrada)
         filas.append([i_anio[anio], -1 if reg is None else i_reg[reg], -1 if rub is None else i_rub[rub],
                       idx[clave], round(monto or 0, 3), ords])
     return {"campos": ["anio", "region", "rubro", "prov", "monto", "ordenes"], "filas": filas, "dim": dim}

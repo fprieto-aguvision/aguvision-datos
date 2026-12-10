@@ -45,7 +45,7 @@ Proveedores distintos por año a nivel país. No se puede sumar entre regiones (
 
 Los 10 proveedores con más monto, por año, en tres cortes: todo el país (`region` = -1, `rubro` = -1), cada región con todos los rubros (`rubro` = -1) y cada rubro en todo el país (`region` = -1). No hay región + rubro. El año en curso va con el mismo corte que `cubo`.
 
-`{"campos": ["anio","region","rubro","prov","monto","ordenes"], "filas": [...], "dim": [{"nombre": "...", "tamano": 0}]}`. `anio`, `region` y `rubro` usan los índices de `dim`; `prov` es la posición en `proveedores_top.dim`; `tamano` usa los índices de `dim.tamano`. Se agrupa por RUT (todas las sucursales juntas), pero el RUT no se publica. Con RUT bajo 50.000.000 o ilegible el proveedor se trata como persona natural y sale como "Persona natural", sin nombre.
+`{"campos": ["anio","region","rubro","prov","monto","ordenes"], "filas": [...], "dim": [{"nombre": "...", "fantasia": "...", "tamano": 0}]}`. `nombre` es la razón social según la nómina del SII (`referencias/sii_razon_social.parquet`); si el RUT no está ahí, es el nombre que informa ChileCompra. `fantasia` (opcional) es el nombre que informa ChileCompra (sucursal o nombre de fantasía) cuando difiere de la razón social. `anio`, `region` y `rubro` usan los índices de `dim`; `prov` es la posición en `proveedores_top.dim`; `tamano` usa los índices de `dim.tamano`. Se agrupa por RUT (todas las sucursales juntas), pero el RUT no se publica. Con RUT bajo 50.000.000 o ilegible el proveedor se trata como persona natural y sale como "Persona natural", sin nombre.
 
 ## `cuadre`
 
