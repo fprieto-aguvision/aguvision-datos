@@ -65,7 +65,7 @@
     p.set("anio", estado.anio);
     if (estado.region >= 0) p.set("region", D.dim.region[estado.region].cod);
     if (estado.rubro >= 0) p.set("rubro", estado.rubro);
-    history.replaceState(null, "", "#" + p.toString());
+    try { history.replaceState(null, "", "#" + p.toString()); } catch (e) { /* marco sin historial */ }
   }
 
   function armarFiltros() {
@@ -111,12 +111,13 @@
   // ---------- tema claro / oscuro ----------
   function armarTema() {
     const btn = document.getElementById("btnTema");
-    const guardado = localStorage.getItem("tema");
+    let guardado = null;
+    try { guardado = localStorage.getItem("tema"); } catch (e) { /* navegador sin almacenamiento */ }
     if (guardado) document.documentElement.dataset.theme = guardado;
     btn.addEventListener("click", () => {
       const nuevo = document.documentElement.dataset.theme === "light" ? "dark" : "light";
       document.documentElement.dataset.theme = nuevo;
-      localStorage.setItem("tema", nuevo);
+      try { localStorage.setItem("tema", nuevo); } catch (e) { /* sin almacenamiento */ }
       btn.setAttribute("aria-label", nuevo === "light" ? "Cambiar a tema oscuro" : "Cambiar a tema claro");
       Object.keys(graficos).forEach((k) => { graficos[k].dispose(); delete graficos[k]; });
       render();
