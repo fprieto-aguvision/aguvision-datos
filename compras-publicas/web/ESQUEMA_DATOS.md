@@ -55,7 +55,7 @@ Si `estado` no viene, la página usa "Cuadra" con diferencia de 1% o menos, "Dif
 
 ## Cómo usa la página estos datos
 
-- El gráfico de rubros muestra los 12 de mayor monto y agrupa el resto en "Resto (n rubros)". El filtro y la tabla muestran todos. Si no viene `rubro_corto`, la página recorta los nombres.
+- El gráfico de rubros muestra los 12 de mayor monto, y el subtítulo dice cuánto suman los demás. El filtro y la tabla de la pestaña Datos muestran todos. Si no viene `rubro_corto`, la página recorta los nombres.
 - Con `comparable`, los KPI del año en curso se comparan contra el mismo período. Sin él, muestran "Sin comparación".
 - Las regiones sin compras en el corte (por ejemplo "Sin región" en 0) no aparecen en gráficos ni en el filtro. `cod: "ND"` nunca va al mapa.
 

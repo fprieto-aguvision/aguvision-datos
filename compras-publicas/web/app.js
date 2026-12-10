@@ -354,18 +354,17 @@
   }
   function renderRubro(f) {
     const g = sumar(filas({ anio: f.anio, region: f.region }), (r) => r[2]);
-    // Los TOP_RUBROS de mayor monto van con nombre; el resto se agrupa en una sola barra
     const todos = D.dim.rubro.map((n, i) => ({ n: rubroCorto(i), full: n, i, o: g[i] || { monto: 0, montoPyme: 0, montoSin: 0 } }))
       .filter((d) => d.o.monto > 0).sort((a, b) => b.o.monto - a.o.monto);
-    let orden = todos;
-    if (todos.length > TOP_RUBROS + 1) {
-      const resto = todos.slice(TOP_RUBROS);
-      const o = resto.reduce((s, d) => ({ monto: s.monto + d.o.monto, montoPyme: s.montoPyme + d.o.montoPyme, montoSin: s.montoSin + d.o.montoSin }), { monto: 0, montoPyme: 0, montoSin: 0 });
-      orden = todos.slice(0, TOP_RUBROS).concat([{ n: "Resto (" + resto.length + " rubros)", full: "Resto de rubros, ver tabla en la pestaña Datos", i: -2, o }]);
-    }
+    // Se grafican los TOP_RUBROS más grandes; el resto se informa en el subtítulo y está completo en la tabla
+    let orden = todos.slice(0, TOP_RUBROS);
+    const resto = todos.slice(TOP_RUBROS);
+    const montoResto = resto.reduce((s, d) => s + d.o.monto, 0);
     orden = orden.reverse();
     document.getElementById("subRubro").textContent = "US$ millones, " + estado.anio +
-      (estado.region >= 0 ? ", " + D.dim.region[estado.region].nombre : "") + ". Clic en una barra para filtrar por ese rubro.";
+      (estado.region >= 0 ? ", " + D.dim.region[estado.region].nombre : "") + ". " +
+      (resto.length ? `Los ${TOP_RUBROS} rubros más grandes de ${todos.length}; los otros ${resto.length} suman US$ ${fmt0.format(montoResto)} M y están en la pestaña Datos. ` : "") +
+      "Clic en una barra para filtrar por ese rubro.";
     const sel = estado.rubro;
     const op = (i) => (sel < 0 || sel === i ? 1 : 0.3);
     const sup = css("--surface-1");
