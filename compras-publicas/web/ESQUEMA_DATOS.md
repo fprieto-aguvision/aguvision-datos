@@ -41,6 +41,12 @@ Mismo período del año anterior, para comparar el año en curso sin ponerlo con
 
 Proveedores distintos por año a nivel país. No se puede sumar entre regiones (un proveedor vende en varias), por eso va aparte. Hoy no se muestra.
 
+## `proveedores_top`
+
+Los 10 proveedores con más monto, por año, en tres cortes: todo el país (`region` = -1, `rubro` = -1), cada región con todos los rubros (`rubro` = -1) y cada rubro en todo el país (`region` = -1). No hay región + rubro. El año en curso va con el mismo corte que `cubo`.
+
+`{"campos": ["anio","region","rubro","prov","monto","ordenes"], "filas": [...], "dim": [{"nombre": "...", "tamano": 0}]}`. `anio`, `region` y `rubro` usan los índices de `dim`; `prov` es la posición en `proveedores_top.dim`; `tamano` usa los índices de `dim.tamano`. Se agrupa por RUT (todas las sucursales juntas), pero el RUT no se publica. Con RUT bajo 50.000.000 o ilegible el proveedor se trata como persona natural y sale como "Persona natural", sin nombre.
+
 ## `cuadre`
 
 Lista de `{anio, indicador, oficial, calculado, estado, nota}`. `oficial` es la cifra publicada por ChileCompra y `calculado` la nuestra. `estado`:

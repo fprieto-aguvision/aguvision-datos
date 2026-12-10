@@ -8,6 +8,7 @@ Escribe:
     web/datos/compras.json   lo que lee la página (reemplaza el archivo de ejemplo)
     datos/oro/csv/*.csv      una tabla de oro por archivo, para revisar o descargar
 """
+import html
 import json
 import sys
 from datetime import date
@@ -38,6 +39,35 @@ def revisar_cuadre(borrador):
     if motivo:
         print(f"AVISO: {motivo}. Exporto como BORRADOR: la página mostrará la franja de prototipo.")
     return cuadre, motivo is not None
+
+
+RUT_PERSONA_JURIDICA_DESDE = 50_000_000   # bajo esto (o RUT ilegible) se trata como persona natural
+
+
+def armar_top_proveedores(con, i_anio, i_reg, i_rub, i_tam):
+    """Top 10 por monto en tres cortes (país, cada región, cada rubro), por año. Nunca exporta el RUT, y
+    las personas naturales salen como "Persona natural", sin nombre. region/rubro = -1 significa todos."""
+    hay = con.execute("""SELECT count(*) FROM information_schema.tables
+        WHERE table_schema = 'oro' AND table_name = 'top_proveedores_web'""").fetchone()[0]
+    if not hay:
+        return None
+    dim, idx, filas = [], {}, []
+    for corte, anio, reg, rub, rut, nombre, tam, monto, ords, _ in con.execute("""
+            SELECT corte, anio, region_cod, rubro, rut_num, proveedor, tamano, monto_usd_mm, ordenes, ranking
+            FROM oro.top_proveedores_web ORDER BY anio, corte, region_cod, rubro, ranking""").fetchall():
+        if anio not in i_anio or (reg is not None and reg not in i_reg) or (rub is not None and rub not in i_rub):
+            continue
+        t = i_tam.get(tam)
+        if rut is None or rut < RUT_PERSONA_JURIDICA_DESDE:
+            clave, nom = ("natural", t), "Persona natural"
+        else:
+            clave, nom = ("rut", rut), " ".join(html.unescape(nombre or "Sin nombre").split())
+        if clave not in idx:
+            idx[clave] = len(dim)
+            dim.append({"nombre": nom, "tamano": t})
+        filas.append([i_anio[anio], -1 if reg is None else i_reg[reg], -1 if rub is None else i_rub[rub],
+                      idx[clave], round(monto or 0, 3), ords])
+    return {"campos": ["anio", "region", "rubro", "prov", "monto", "ordenes"], "filas": filas, "dim": dim}
 
 
 def main(args):
@@ -182,6 +212,7 @@ def main(args):
     if en_curso and fecha_corte and hay_comp and (ultimo_anio - 1) in i_anio:
         comparable = {"anio": ultimo_anio - 1, "hasta": f"{ultimo_anio - 1}{fecha_corte[4:]}",
                       "cubo": armar_cubo("cubo_comparable")}
+    proveedores_top = armar_top_proveedores(con, i_anio, i_reg, i_rub, i_tam)
     con.close()
     datos = {
         "meta": {
@@ -215,6 +246,7 @@ def main(args):
         "mensual": mensual,
         "proveedores": proveedores,
         "cuadre": lista_cuadre,
+        "proveedores_top": proveedores_top,
     }
     SALIDA_WEB.parent.mkdir(parents=True, exist_ok=True)
     SALIDA_WEB.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
