@@ -349,6 +349,29 @@ def construir_oro(con):
         WHERE anio = year(c.fecha_corte) - 1
           AND strftime(CAST({fcol} AS DATE), '%m%d') <= strftime(c.fecha_corte, '%m%d')
         GROUP BY ALL""")
+    # Top 10 proveedores por monto para la página: país, cada región y cada rubro (por año).
+    # Se agrupa por RUT (sin sucursal ni dígito verificador). RUT bajo 50.000.000 o ilegible se trata como
+    # persona natural: la página no muestra su nombre. El RUT nunca se exporta al JSON.
+    con.execute("""CREATE OR REPLACE TEMP VIEW vp AS
+        SELECT *, TRY_CAST(split_part(replace(trim(id_proveedor), '.', ''), '-', 1) AS BIGINT) AS rut_num,
+               coalesce(rubro_principal, 'Sin rubro') AS rubro
+        FROM vw""")
+    con.execute("""CREATE OR REPLACE TEMP VIEW vp2 AS
+        SELECT *, coalesce(CAST(rut_num AS VARCHAR), 'id:' || coalesce(id_proveedor, '?')) AS clave_prov FROM vp""")
+    partes = []
+    for corte, grupo in [("pais", "NULL::VARCHAR AS region_cod, NULL::VARCHAR AS rubro"),
+                         ("region", "region_cod, NULL::VARCHAR AS rubro"),
+                         ("rubro", "NULL::VARCHAR AS region_cod, rubro")]:
+        claves = {"pais": "", "region": ", region_cod", "rubro": ", rubro"}[corte]
+        partes.append(f"""
+            SELECT * FROM (
+                SELECT '{corte}' AS corte, anio, {grupo}, any_value(rut_num) AS rut_num,
+                       mode(nombre_proveedor) AS proveedor, mode(tamano_web) AS tamano,
+                       sum(monto_usd) / 1e6 AS monto_usd_mm, count(*) AS ordenes,
+                       row_number() OVER (PARTITION BY anio{claves} ORDER BY sum(monto_usd) DESC) AS ranking
+                FROM vp2 GROUP BY anio{claves}, clave_prov)
+            WHERE ranking <= 10""")
+    con.execute("CREATE OR REPLACE TABLE oro.top_proveedores_web AS " + " UNION ALL ".join(partes))
     con.execute("""CREATE OR REPLACE TABLE oro.mensual_region AS
         SELECT anio, mes, region_cod, tamano_web AS tamano, sum(monto_usd) / 1e6 AS monto_usd_mm, count(*) AS ordenes
         FROM vw GROUP BY ALL""")
