@@ -1,5 +1,5 @@
 /* ¿Cómo compra el Estado? · Lógica de la página
-   Lee datos/compras.json (capa oro) y calcula todo en el navegador del visitante.
+   Lee compras.json (capa oro, desde GitHub con respaldo local) y calcula todo en el navegador del visitante.
    No necesita servidor: funciona como archivo estático en Netlify. */
 (function () {
   "use strict";
@@ -17,8 +17,13 @@
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
   // ---------- carga ----------
-  fetch("datos/compras.json")
-    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  // En producción lee el JSON que la actualización diaria deja en GitHub (no requiere redeploy en Netlify).
+  // Si falla, o si se abre en localhost, usa la copia local datos/compras.json.
+  const URL_REMOTA = "https://raw.githubusercontent.com/fprieto-aguvision/aguvision-datos/main/compras-publicas/web/datos/compras.json";
+  const URL_LOCAL = "datos/compras.json";
+  const esLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const leer = (url) => fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+  (esLocal ? leer(URL_LOCAL) : leer(URL_REMOTA).catch(() => leer(URL_LOCAL)))
     .then((json) => { D = json; iniciar(); })
     .catch((e) => {
       document.getElementById("cifraResumen").textContent =
