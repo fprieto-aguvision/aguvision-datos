@@ -73,29 +73,8 @@
   <section class="contenedor bloque" id="hallazgos">
     <p class="ceja">Lo que el total no cuenta</p>
     <h2>Cuatro hallazgos</h2>
-    <p class="pendiente">Textos de ejemplo. Los hallazgos reales se escriben en la etapa 2, después de cuadrar los datos de ChileCompra.</p>
-    <ol class="hallazgos">
-      <li>
-        <h3>El trato directo pierde terreno</h3>
-        <p>Comparar la participación del trato directo en el monto de cada año y ver en qué rubros bajó más.</p>
-        <p class="pregunta">Si vendes al Estado: ¿estás preparado para competir en licitación?</p>
-      </li>
-      <li>
-        <h3>Las pymes ganan en órdenes, no en monto</h3>
-        <p>Contrastar la participación mipyme en número de órdenes con su participación en el monto.</p>
-        <p class="pregunta">¿Tu ticket promedio te deja fuera de las compras grandes?</p>
-      </li>
-      <li>
-        <h3>Compra Ágil, la puerta de entrada</h3>
-        <p>Medir cuánto creció la Compra Ágil y qué parte se llevan las empresas de menor tamaño.</p>
-        <p class="pregunta">¿Tienes tu catálogo listo para cotizar en 24 horas?</p>
-      </li>
-      <li>
-        <h3>Cada región compra distinto</h3>
-        <p>Mostrar las regiones donde las pymes locales pesan más y las que dependen de proveedores de otras regiones.</p>
-        <p class="pregunta">¿Dónde está la demanda que hoy no estás atendiendo?</p>
-      </li>
-    </ol>
+    <ol class="hallazgos" id="hallazgosLista"></ol>
+    <p class="nota" id="notaHallazgos"></p>
   </section>
 
   <!-- 5. TABLERO -->
@@ -116,7 +95,7 @@
       <figure class="grafico">
         <figcaption>
           <h3>Monto transado por mes, según tamaño del proveedor</h3>
-          <p>US$ millones, 2022 a la fecha. <span id="notaMensual"></span></p>
+          <p>US$ millones. <span id="notaMensual"></span></p>
         </figcaption>
         <div class="chart alto" id="chMensual"></div>
       </figure>
@@ -129,7 +108,7 @@
           <div class="chart" id="chTipo"></div>
         </figure>
         <figure class="grafico">
-          <figcaption><h3>Trato directo como parte del monto total</h3><p>% del monto de cada año. 2026 considera enero a noviembre.</p></figcaption>
+          <figcaption><h3>Trato directo como parte del monto total</h3><p>% del monto de cada año.</p></figcaption>
           <div class="chart" id="chTrato"></div>
         </figure>
       </div>
@@ -143,17 +122,25 @@
     </div>
 
     <div class="panel" role="tabpanel" id="panel-donde" aria-labelledby="tab-donde" hidden>
-      <div class="grilla-2">
+      <div class="filtro filtro-metrica">
+        <span class="filtro-etiqueta" id="lblMetrica">Ver por</span>
+        <div class="chips" id="fMetrica" role="radiogroup" aria-labelledby="lblMetrica">
+          <button type="button" class="chip" role="radio" data-m="monto">Monto</button>
+          <button type="button" class="chip" role="radio" data-m="pyme">% mipyme</button>
+          <button type="button" class="chip" role="radio" data-m="td">% trato directo</button>
+        </div>
+      </div>
+      <p class="nota" id="subRegion"></p>
+      <div class="grilla-mapa">
         <figure class="grafico">
-          <figcaption><h3>Monto por región compradora</h3><p id="subRegion">US$ millones</p></figcaption>
+          <figcaption><h3>Mapa por región compradora</h3><p>Sin Rapa Nui ni Juan Fernández, que se suman a Valparaíso.</p></figcaption>
+          <div class="chart mapa" id="chMapa"></div>
+        </figure>
+        <figure class="grafico">
+          <figcaption><h3>Ranking de regiones</h3><p>La región del organismo que compra, no la del proveedor.</p></figcaption>
           <div class="chart alto" id="chRegion"></div>
         </figure>
-        <figure class="grafico">
-          <figcaption><h3>Participación mipyme por región</h3><p>% del monto de cada región. La línea marca el total del país.</p></figcaption>
-          <div class="chart alto" id="chRegionPyme"></div>
-        </figure>
       </div>
-      <p class="pendiente">Por definir: agregar un mapa de Chile por región. Requiere un GeoJSON de regiones con licencia abierta (por ejemplo, la división político administrativa de la IDE Chile).</p>
     </div>
 
     <div class="panel" role="tabpanel" id="panel-datos" aria-labelledby="tab-datos" hidden>
@@ -217,7 +204,7 @@
 
 <footer class="pie contenedor">
   <p>Fuente: <span id="txtFuente">…</span></p>
-  <p>Gráficos con <a href="https://echarts.apache.org/" rel="noopener">Apache ECharts</a> (licencia Apache 2.0). © Aguvisión.</p>
+  <p>Gráficos con <a href="https://echarts.apache.org/" rel="noopener">Apache ECharts</a> (licencia Apache 2.0). Mapa basado en <a href="https://www.naturalearthdata.com/" rel="noopener">Natural Earth</a> (dominio público). © Aguvisión.</p>
 </footer>
 
 <script src="vendor/echarts.min.js"></script>

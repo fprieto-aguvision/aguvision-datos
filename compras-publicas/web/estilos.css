@@ -101,10 +101,17 @@ select { background: var(--surface-1); color: var(--ink); border: 1px solid var(
 .pestanas { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 24px 0 20px; overflow-x: auto; }
 .pestanas button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--ink-muted); font: 600 .95rem var(--body); padding: 10px 14px; cursor: pointer; white-space: nowrap; }
 .pestanas button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-.grafico { margin: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; }
+.grafico { min-width: 0; margin: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 20px; }
 .grafico figcaption p { color: var(--ink-subtle); font-size: .85rem; margin: 4px 0 0; }
 .chart { width: 100%; height: 340px; margin-top: 10px; }
 .chart.alto { height: 460px; }
+.grilla-mapa { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 16px; }
+.chart.mapa { height: 620px; }
+.filtro-metrica { margin-bottom: 8px; }
+.cuadre-nota { color: var(--ink-subtle); font-size: .82rem; margin-top: 4px; max-width: 60ch; }
+.estado-cuadra { color: var(--serie-2); border-color: currentColor; }
+.estado-explicada { color: var(--ink-muted); }
+.estado-revisar { color: var(--accent-text); border-color: currentColor; }
 .grilla-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .panel .pendiente { margin-top: 16px; }
 
@@ -135,7 +142,8 @@ select { background: var(--surface-1); color: var(--ink); border: 1px solid var(
 
 @media (max-width: 900px) {
   .kpis { grid-template-columns: repeat(2, 1fr); }
-  .grilla-2, .medallon, .hallazgos { grid-template-columns: 1fr; }
+  .grilla-2, .grilla-mapa, .medallon, .hallazgos { grid-template-columns: minmax(0, 1fr); }
+  .chart.mapa { height: 520px; }
   .menu a:not(.btn) { display: none; }
   #btnLimpiar { margin-left: 0; }
   .filtros-wrap { position: static; }
