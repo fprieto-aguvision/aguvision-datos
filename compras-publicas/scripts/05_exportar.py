@@ -126,6 +126,7 @@ def main(args):
                     "la mayoría; al sumarlas (salvo las extremas) la cifra calza con la oficial."})
     con.close()
 
+    en_curso = ultimo_mes < 12 or ultimo_anio >= date.today().year
     datos = {
         "meta": {
             "es_ejemplo": es_borrador,   # con borrador la página muestra la franja de prototipo
@@ -133,8 +134,9 @@ def main(args):
             "titulo": "¿Cómo compra el Estado?",
             "actualizado": date.today().isoformat(),
             "periodo": periodo,
-            "anio_en_curso": ultimo_anio if ultimo_mes < 12 else None,
-            "meses_anio_en_curso": ultimo_mes if ultimo_mes < 12 else None,
+            # en curso: le faltan meses o es el año calendario actual (en diciembre el mes 12 aún no cierra)
+            "anio_en_curso": ultimo_anio if en_curso else None,
+            "meses_anio_en_curso": ultimo_mes if en_curso else None,
             "moneda": "US$ millones",
             "fuente": "Datos Abiertos de ChileCompra (órdenes de compra), sin las órdenes que ChileCompra excluye "
                       "de sus cifras oficiales. Dólar observado promedio anual (SII).",
