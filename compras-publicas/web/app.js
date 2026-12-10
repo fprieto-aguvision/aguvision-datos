@@ -15,6 +15,17 @@
   const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const fechaLarga = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
   const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const MESES_LARGO = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  // Hasta dónde llega el año en curso: usa meta.fecha_corte (AAAA-MM-DD) si viene; si no, el último mes.
+  function corte(largo) {
+    const fc = D.meta.fecha_corte;
+    if (fc) {
+      const [, m, d] = fc.split("-").map(Number);
+      return largo ? "el " + d + " de " + MESES_LARGO[m - 1] : d + " " + MESES[m - 1];
+    }
+    const m = D.meta.meses_anio_en_curso;
+    return largo ? MESES_LARGO[m - 1] : MESES[m - 1];
+  }
 
   // ---------- carga ----------
   // En producción lee el JSON que la actualización diaria deja en GitHub (no requiere redeploy en Netlify).
@@ -74,7 +85,7 @@
       const b = document.createElement("button");
       b.type = "button"; b.className = "chip"; b.setAttribute("role", "radio"); b.dataset.anio = a;
       b.textContent = a === D.meta.anio_en_curso ? a + "*" : a;
-      if (a === D.meta.anio_en_curso) b.title = "Año en curso, enero a " + MESES[D.meta.meses_anio_en_curso - 1];
+      if (a === D.meta.anio_en_curso) b.title = "Año en curso, enero a " + corte(false);
       b.addEventListener("click", () => { estado.anio = a; render(); });
       cont.appendChild(b);
     });
@@ -179,7 +190,7 @@
   }
   function etiquetaAnio() {
     return estado.anio === D.meta.anio_en_curso
-      ? "entre enero y " + ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][D.meta.meses_anio_en_curso - 1] + " de " + estado.anio
+      ? "entre enero y " + corte(true) + " de " + estado.anio
       : "en " + estado.anio;
   }
 
@@ -216,7 +227,7 @@
         <p class="kpi-var">${k.var}</p>
       </div>`).join("");
     document.getElementById("notaKpi").textContent = estado.anio === D.meta.anio_en_curso
-      ? `${estado.anio}* es el año en curso (enero a ${MESES[D.meta.meses_anio_en_curso - 1]}), por eso no se compara con el año anterior.`
+      ? `${estado.anio}* es el año en curso (enero a ${corte(false)}), por eso no se compara con el año anterior.`
       : "Variación contra el año anterior completo. pp: puntos porcentuales.";
   }
 
@@ -284,7 +295,7 @@
   function renderTipo(f) {
     const g = sumar(filas(f), (r) => r[3]);
     const datos = D.dim.tipo.map((t, i) => ({ t, v: g[i] ? g[i].monto : 0 })).sort((a, b) => a.v - b.v);
-    document.getElementById("subTipo").textContent = "US$ millones, " + estado.anio + (estado.anio === D.meta.anio_en_curso ? " (enero a " + MESES[D.meta.meses_anio_en_curso - 1] + ")" : "");
+    document.getElementById("subTipo").textContent = "US$ millones, " + estado.anio + (estado.anio === D.meta.anio_en_curso ? " (enero a " + corte(false) + ")" : "");
     grafico("chTipo").setOption(Object.assign(base(), {
       legend: { show: false },
       grid: { left: 20, right: 60, top: 8, bottom: 8, containLabel: true },

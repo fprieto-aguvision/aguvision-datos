@@ -124,9 +124,16 @@ def main(args):
             "oficial": of["monto_usd_millones"], "calculado": conc["monto_conciliado_usd_mm"],
             "nota": "Publicamos sin las órdenes que ChileCompra marca como erróneas. Su balance anual sí cuenta "
                     "la mayoría; al sumarlas (salvo las extremas) la cifra calza con la oficial."})
-    con.close()
 
     en_curso = ultimo_mes < 12 or ultimo_anio >= date.today().year
+    # último día con órdenes del año en curso (sin fechas futuras que a veces trae el archivo)
+    fecha_corte = None
+    if en_curso:
+        fcol = R.REGLA_PRINCIPAL["fecha"]
+        fc = con.execute(f"""SELECT max(CAST({fcol} AS DATE)) FROM plata.oc
+                             WHERE year({fcol}) = ? AND CAST({fcol} AS DATE) <= current_date""", [ultimo_anio]).fetchone()[0]
+        fecha_corte = fc.isoformat() if fc else None
+    con.close()
     datos = {
         "meta": {
             "es_ejemplo": es_borrador,   # con borrador la página muestra la franja de prototipo
@@ -137,6 +144,7 @@ def main(args):
             # en curso: le faltan meses o es el año calendario actual (en diciembre el mes 12 aún no cierra)
             "anio_en_curso": ultimo_anio if en_curso else None,
             "meses_anio_en_curso": ultimo_mes if en_curso else None,
+            "fecha_corte": fecha_corte,
             "moneda": "US$ millones",
             "fuente": "Datos Abiertos de ChileCompra (órdenes de compra), sin las órdenes que ChileCompra excluye "
                       "de sus cifras oficiales. Dólar observado promedio anual (SII).",
