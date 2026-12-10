@@ -11,6 +11,7 @@ La página solo lee este archivo. El script de exportación real (`05_exportar.p
 | `periodo` | `"Enero 2022 a noviembre 2026"` | Texto de la portada. |
 | `anio_en_curso` | `2026` | Año incompleto: se marca con asterisco y no se compara con el anterior. |
 | `meses_anio_en_curso` | `11` | Último mes con datos del año en curso. |
+| `fecha_corte` | `"2026-12-10"` | Último día con órdenes del año en curso (AAAA-MM-DD). Opcional: si falta, la página usa el último mes. |
 | `moneda`, `fuente`, `titulo` | | Textos. |
 
 ## `dim` (diccionarios)
