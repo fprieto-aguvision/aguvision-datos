@@ -564,13 +564,19 @@
     const colorTam = [css("--serie-1"), css("--serie-2"), css("--serie-sin") || css("--ink-subtle")];
     const nombre = (r) => P.dim[r[3]].nombre;
     const datos = [...top].reverse();
-    const corto = (n) => (n.length > 34 ? n.slice(0, 32).replace(/[\s,.]+\S*$/, "") + "…" : n);
+    const corto = (n) => (n.length > 40 ? n.slice(0, 38).replace(/[\s,.]+\S*$/, "") + "…" : n);
     grafico("chProv").setOption(Object.assign(base(), {
       grid: { left: 20, right: 70, top: 36, bottom: 8, containLabel: true },
       tooltip: Object.assign(base().tooltip, { trigger: "item",
-        formatter: (p) => { const r = datos[p.dataIndex]; return esc(nombre(r)) + "<br>" + esc(D.dim.tamano[P.dim[r[3]].tamano] || "") +
+        formatter: (p) => { const r = datos[p.dataIndex], fa = P.dim[r[3]].fantasia;
+          return "<b>" + esc(nombre(r)) + "</b>" + (fa ? "<br>También conocido como: " + esc(fa) : "") + "<br>" + esc(D.dim.tamano[P.dim[r[3]].tamano] || "") +
           "<br>Monto: <b>" + tipMonto(r[4]) + "</b><br>Órdenes: " + fmt0.format(r[5]); } }),
-      xAxis: ejeValor(), yAxis: ejeCat(datos.map((r) => corto(nombre(r)))),
+      xAxis: ejeValor(),
+      // Razón social arriba y, si difiere, el nombre de fantasía en gris debajo
+      yAxis: ejeCat(datos.map((r, k) => String(k)), { axisLabel: { color: css("--ink-muted"), lineHeight: 15,
+        formatter: (v) => { const r = datos[+v], fa = P.dim[r[3]].fantasia;
+          return "{n|" + corto(nombre(r)) + "}" + (fa ? "\n{f|" + corto(fa) + "}" : ""); },
+        rich: { n: { color: css("--ink-muted"), fontSize: 12 }, f: { color: css("--ink-subtle"), fontSize: 11, fontStyle: "italic" } } } }),
       // Una serie por tamaño, apiladas: cada barra solo tiene valor en la serie de su tamaño
       series: D.dim.tamano.map((t, k) => ({ name: t, type: "bar", stack: "p", barMaxWidth: 22,
         data: datos.map((r) => ((P.dim[r[3]].tamano === k) ? +r[4].toFixed(1) : "-")),
