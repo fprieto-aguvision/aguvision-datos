@@ -336,6 +336,19 @@ def construir_oro(con):
         SELECT anio, region_cod, coalesce(rubro_principal, 'Sin rubro') AS rubro, tipo_web AS tipo,
                tamano_web AS tamano, sum(monto_usd) / 1e6 AS monto_usd_mm, count(*) AS ordenes
         FROM vw GROUP BY ALL""")
+    # Mismo período del año anterior: para comparar el año en curso (enero hasta la fecha de corte)
+    # con el año anterior hasta el mismo día y mes, y no contra el año completo.
+    fcol = R.REGLA_PRINCIPAL["fecha"]
+    con.execute(f"""CREATE OR REPLACE TABLE oro.corte AS
+        SELECT max(CAST({fcol} AS DATE)) AS fecha_corte FROM vw
+        WHERE anio = (SELECT max(anio) FROM vw) AND CAST({fcol} AS DATE) <= current_date""")
+    con.execute(f"""CREATE OR REPLACE TABLE oro.cubo_comparable AS
+        SELECT anio, region_cod, coalesce(rubro_principal, 'Sin rubro') AS rubro, tipo_web AS tipo,
+               tamano_web AS tamano, sum(monto_usd) / 1e6 AS monto_usd_mm, count(*) AS ordenes
+        FROM vw, oro.corte c
+        WHERE anio = year(c.fecha_corte) - 1
+          AND strftime(CAST({fcol} AS DATE), '%m%d') <= strftime(c.fecha_corte, '%m%d')
+        GROUP BY ALL""")
     con.execute("""CREATE OR REPLACE TABLE oro.mensual_region AS
         SELECT anio, mes, region_cod, tamano_web AS tamano, sum(monto_usd) / 1e6 AS monto_usd_mm, count(*) AS ordenes
         FROM vw GROUP BY ALL""")
