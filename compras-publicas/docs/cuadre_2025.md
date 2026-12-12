@@ -5,7 +5,7 @@
 - Aviso: monto publicado -11,83% bajo la cifra oficial; diferencia explicada por órdenes erróneas (conciliado 0,26%)
 - Aviso: la combinación más cercana no es la principal: fecha_envio, estados todos, monto total, con exclusiones, dólar anual
 
-Generado: 2026-12-11 11:26
+Generado: 2026-12-12 10:56
 
 Regla principal: fecha_envio, estados validos, monto total, con exclusiones, dólar anual.
 
@@ -127,11 +127,11 @@ Agrupado como ChileCompra (reglas.AGRUPACION_OFICIAL). Sin agrupar: Compra Coord
 | 5 | fecha_envio, estados validos, monto total, con exclusiones, dólar mensual | 1.853.192 | -0,81% | 19.302 | -12,07% |
 | 6 | fecha_envio, estados sin_canceladas, monto total, con exclusiones, dólar mensual | 1.853.192 | -0,81% | 19.302 | -12,07% |
 | 7 | fecha_creacion, estados todos, monto total, con exclusiones, dólar anual | 1.859.210 | -0,49% | 18.612 | -15,22% |
-| 8 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar anual | 1.856.581 | -0,63% | 18.601 | -15,27% |
-| 9 | fecha_creacion, estados validos, monto total, con exclusiones, dólar anual | 1.856.581 | -0,63% | 18.601 | -15,27% |
+| 8 | fecha_creacion, estados validos, monto total, con exclusiones, dólar anual | 1.856.581 | -0,63% | 18.601 | -15,27% |
+| 9 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar anual | 1.856.581 | -0,63% | 18.601 | -15,27% |
 | 10 | fecha_creacion, estados todos, monto total, con exclusiones, dólar mensual | 1.859.210 | -0,49% | 18.549 | -15,51% |
-| 11 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar mensual | 1.856.581 | -0,63% | 18.539 | -15,55% |
-| 12 | fecha_creacion, estados validos, monto total, con exclusiones, dólar mensual | 1.856.581 | -0,63% | 18.539 | -15,55% |
+| 11 | fecha_creacion, estados validos, monto total, con exclusiones, dólar mensual | 1.856.581 | -0,63% | 18.539 | -15,55% |
+| 12 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar mensual | 1.856.581 | -0,63% | 18.539 | -15,55% |
 | 13 | fecha_aceptacion, estados todos, monto total, con exclusiones, dólar anual | 1.823.404 | -2,41% | 17.940 | -18,28% |
 | 14 | fecha_aceptacion, estados todos, monto total, con exclusiones, dólar mensual | 1.823.404 | -2,41% | 17.928 | -18,33% |
 | 15 | fecha_aceptacion, estados validos, monto total, con exclusiones, dólar anual | 1.820.811 | -2,55% | 17.929 | -18,33% |
