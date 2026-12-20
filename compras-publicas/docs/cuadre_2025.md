@@ -5,7 +5,7 @@
 - Aviso: monto publicado -11,83% bajo la cifra oficial; diferencia explicada por órdenes erróneas (conciliado 0,26%)
 - Aviso: la combinación más cercana no es la principal: fecha_envio, estados todos, monto total, con exclusiones, dólar anual
 
-Generado: 2026-12-19 10:25
+Generado: 2026-12-20 10:26
 
 Regla principal: fecha_envio, estados validos, monto total, con exclusiones, dólar anual.
 
@@ -121,14 +121,14 @@ Agrupado como ChileCompra (reglas.AGRUPACION_OFICIAL). Sin agrupar: Compra Coord
 | # | Regla | Órdenes | Dif. | Monto US$ MM | Dif. |
 |---|---|---|---|---|---|
 | 1 | fecha_envio, estados todos, monto total, con exclusiones, dólar anual | 1.855.825 | -0,67% | 19.366 | -11,78% |
-| 2 | fecha_envio, estados validos, monto total, con exclusiones, dólar anual (principal) | 1.853.192 | -0,81% | 19.355 | -11,83% |
-| 3 | fecha_envio, estados sin_canceladas, monto total, con exclusiones, dólar anual | 1.853.192 | -0,81% | 19.355 | -11,83% |
+| 2 | fecha_envio, estados sin_canceladas, monto total, con exclusiones, dólar anual | 1.853.192 | -0,81% | 19.355 | -11,83% |
+| 3 | fecha_envio, estados validos, monto total, con exclusiones, dólar anual (principal) | 1.853.192 | -0,81% | 19.355 | -11,83% |
 | 4 | fecha_envio, estados todos, monto total, con exclusiones, dólar mensual | 1.855.825 | -0,67% | 19.313 | -12,02% |
-| 5 | fecha_envio, estados sin_canceladas, monto total, con exclusiones, dólar mensual | 1.853.192 | -0,81% | 19.302 | -12,07% |
-| 6 | fecha_envio, estados validos, monto total, con exclusiones, dólar mensual | 1.853.192 | -0,81% | 19.302 | -12,07% |
+| 5 | fecha_envio, estados validos, monto total, con exclusiones, dólar mensual | 1.853.192 | -0,81% | 19.302 | -12,07% |
+| 6 | fecha_envio, estados sin_canceladas, monto total, con exclusiones, dólar mensual | 1.853.192 | -0,81% | 19.302 | -12,07% |
 | 7 | fecha_creacion, estados todos, monto total, con exclusiones, dólar anual | 1.859.212 | -0,49% | 18.612 | -15,22% |
-| 8 | fecha_creacion, estados validos, monto total, con exclusiones, dólar anual | 1.856.583 | -0,63% | 18.601 | -15,27% |
-| 9 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar anual | 1.856.583 | -0,63% | 18.601 | -15,27% |
+| 8 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar anual | 1.856.583 | -0,63% | 18.601 | -15,27% |
+| 9 | fecha_creacion, estados validos, monto total, con exclusiones, dólar anual | 1.856.583 | -0,63% | 18.601 | -15,27% |
 | 10 | fecha_creacion, estados todos, monto total, con exclusiones, dólar mensual | 1.859.212 | -0,49% | 18.549 | -15,50% |
 | 11 | fecha_creacion, estados sin_canceladas, monto total, con exclusiones, dólar mensual | 1.856.583 | -0,63% | 18.539 | -15,55% |
 | 12 | fecha_creacion, estados validos, monto total, con exclusiones, dólar mensual | 1.856.583 | -0,63% | 18.539 | -15,55% |
