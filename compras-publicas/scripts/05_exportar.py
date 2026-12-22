@@ -245,8 +245,8 @@ def main(args):
             "meses_anio_en_curso": ultimo_mes if en_curso else None,
             "fecha_corte": fecha_corte,
             "moneda": "US$ millones",
-            "fuente": "Datos Abiertos de ChileCompra (órdenes de compra), sin las órdenes que ChileCompra excluye "
-                      "de sus cifras oficiales. Dólar observado promedio anual (SII).",
+            "fuente": "Datos Abiertos de ChileCompra (órdenes de compra), sin las órdenes que ChileCompra marca "
+                      "como erróneas. Dólar observado promedio anual (SII).",
             "regla": R.REGLA_PRINCIPAL,
             "resultado_cuadre": cuadre["resultado"] if cuadre else None,
         },
