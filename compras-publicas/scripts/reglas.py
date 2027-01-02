@@ -111,14 +111,15 @@ VALORES_EMT = ["micro", "pequena", "mediana", "mipyme", "emt", "empresa de menor
 # Pista: el balance 2024 de ChileCompra (US$ 17.643 millones = $16.653.131 millones)
 # implica 943,9 pesos por dólar, casi igual al promedio simple de 2024 (943,7).
 # Por eso la regla principal convierte el total en pesos con el promedio del año.
-# 2026: revisar los meses finales antes de publicar (pueden ser parciales).
+# Un año puede ir incompleto (solo los meses ya publicados): su promedio es provisorio.
+# Un año sin ningún mes publicado no entra a los totales ni a la página (comun.sql_base).
 # ---------------------------------------------------------------------------
 DOLAR_MENSUAL = {
     2022: [822.05, 807.07, 799.19, 815.12, 849.39, 857.77, 953.71, 904.35, 921.01, 955.89, 917.05, 875.66],
     2023: [826.34, 798.26, 809.50, 803.84, 798.64, 799.87, 813.40, 855.66, 884.40, 926.35, 886.61, 874.67],
     2024: [907.99, 963.44, 967.93, 960.14, 917.88, 926.08, 937.56, 929.90, 926.21, 933.81, 971.60, 982.30],
     2025: [1000.76, 956.62, 932.55, 961.96, 941.01, 938.04, 951.55, 966.30, 960.37, 953.97, 935.70, 916.16],
-    2026: [883.97, 862.02, 909.89, 897.89, 897.64, 903.38, 930.97, 917.66, 947.27, 982.28, 999.24, 1030.32],
+    2026: [883.97, 862.02, 909.89, 897.89, 897.64, 903.38, 930.97, 917.66, 947.27, 982.28, 999.24, 1022.99],
 }
 
 # Conversión de otras monedas a pesos cuando el archivo NO trae el monto en pesos.

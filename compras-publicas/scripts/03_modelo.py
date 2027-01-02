@@ -165,7 +165,9 @@ def cargar_dolar(con):
     filas = []
     for anio, meses in R.DOLAR_MENSUAL.items():
         prom = sum(meses) / len(meses)
-        filas += [(anio, i + 1, v, prom) for i, v in enumerate(meses)]
+        # año en curso: los meses que el SII aún no publica toman el último valor publicado
+        completos = list(meses) + [meses[-1]] * (12 - len(meses))
+        filas += [(anio, i + 1, v, prom) for i, v in enumerate(completos)]
     con.execute("CREATE OR REPLACE TABLE plata.dolar (anio INTEGER, mes INTEGER, valor_mes DOUBLE, valor_anual DOUBLE)")
     con.executemany("INSERT INTO plata.dolar VALUES (?, ?, ?, ?)", filas)
 
@@ -289,6 +291,10 @@ def construir_plata(con):
 # Oro (regla principal)
 # ---------------------------------------------------------------------------
 def construir_oro(con):
+    fcol = R.REGLA_PRINCIPAL["fecha"]
+    for anio, n in con.execute(f"""SELECT year({fcol}), count(*) FROM plata.oc
+            WHERE year({fcol}) > (SELECT max(anio) FROM plata.dolar) GROUP BY 1 ORDER BY 1""").fetchall():
+        print(f"  AVISO: {n} órdenes de {anio} quedan fuera: aún no hay dólar {anio} en reglas.DOLAR_MENSUAL")
     base = sql_base(R.REGLA_PRINCIPAL)
     con.execute(f"CREATE OR REPLACE TEMP VIEW v AS {base}")
     mm = "round(sum(monto_usd) / 1e6, 1)"

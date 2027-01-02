@@ -80,7 +80,8 @@ def expr_monto_usd(regla, alias_dolar="d"):
 def sql_base(regla, anio=None):
     """Órdenes que cuentan según la regla, con año, mes y monto en dólares."""
     f = expr_fecha(regla)
-    where = expr_filtro(regla) + f" AND {f} IS NOT NULL"
+    # d.anio IS NOT NULL: un año sin dólar publicado no se puede expresar en US$ y no se cuenta
+    where = expr_filtro(regla) + f" AND {f} IS NOT NULL AND d.anio IS NOT NULL"
     if anio is not None:
         where += f" AND year({f}) = {int(anio)}"
     return f"""
